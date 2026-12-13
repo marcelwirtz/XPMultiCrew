@@ -155,6 +155,16 @@ $('logbook-table').addEventListener('click', (e) => {
   if (row) openFlight(row.dataset.id);
 });
 
+// "Your <year> in the air" (yearreview.js): offered for the newest year
+// with flights.
+function renderYearButton(entries) {
+  const btn = $('logbook-year');
+  const latest = entries.reduce((y, e) => Math.max(y, new Date(e.start * 1000).getFullYear()), 0);
+  btn.style.display = latest ? '' : 'none';
+  btn.textContent = `✨ Your ${latest} in the air`;
+  btn.onclick = () => import('./yearreview.js').then((m) => m.openYearReview(latest));
+}
+
 export async function showLogbook() {
   initMap();
   if (map) map.resize();
@@ -165,6 +175,7 @@ export async function showLogbook() {
     setMessage(String(e));
     return;
   }
+  renderYearButton(logbook.entries);
   renderTiles(logbook.totals);
   renderMilestones(logbook.milestones);
   renderBuddies(logbook.buddies);

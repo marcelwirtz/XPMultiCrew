@@ -36,6 +36,10 @@ type companionConfig struct {
 	DirectP2P  *bool  `json:"directP2P,omitempty"`
 	DebugLog   bool   `json:"debugLog,omitempty"` // default off
 
+	SimbriefUser   string `json:"simbriefUser,omitempty"`   // SimBrief username or pilot ID (simbrief.go)
+	OnboardingDone bool   `json:"onboardingDone,omitempty"` // the first-start assistant ran (onboarding.go)
+	UILanguage     string `json:"uiLanguage,omitempty"`     // "" / "en" English, "de" German (frontend/src/i18n.js)
+
 	// The page (sidebar entry) open when the app was last used, and the
 	// window's size/position - see window.go.
 	LastPage     string       `json:"lastPage,omitempty"`

@@ -30,6 +30,10 @@ export function CreateSession(arg1, arg2) {
   return window['go']['main']['App']['CreateSession'](arg1, arg2);
 }
 
+export function DeleteBuddyPassport(arg1) {
+  return window['go']['main']['App']['DeleteBuddyPassport'](arg1);
+}
+
 export function DeleteFlight(arg1) {
   return window['go']['main']['App']['DeleteFlight'](arg1);
 }
@@ -66,6 +70,10 @@ export function ExportFms(arg1) {
   return window['go']['main']['App']['ExportFms'](arg1);
 }
 
+export function FinishOnboarding() {
+  return window['go']['main']['App']['FinishOnboarding']();
+}
+
 export function GenerateTour(arg1) {
   return window['go']['main']['App']['GenerateTour'](arg1);
 }
@@ -94,6 +102,14 @@ export function GetDuplicatePluginInstalls() {
   return window['go']['main']['App']['GetDuplicatePluginInstalls']();
 }
 
+export function GetExplored() {
+  return window['go']['main']['App']['GetExplored']();
+}
+
+export function GetExploredAirports(arg1) {
+  return window['go']['main']['App']['GetExploredAirports'](arg1);
+}
+
 export function GetInstalledPluginVersion() {
   return window['go']['main']['App']['GetInstalledPluginVersion']();
 }
@@ -118,8 +134,20 @@ export function GetNavData() {
   return window['go']['main']['App']['GetNavData']();
 }
 
+export function GetOnboardingState() {
+  return window['go']['main']['App']['GetOnboardingState']();
+}
+
+export function GetPassport() {
+  return window['go']['main']['App']['GetPassport']();
+}
+
 export function GetPrefs() {
   return window['go']['main']['App']['GetPrefs']();
+}
+
+export function GetQuizStats() {
+  return window['go']['main']['App']['GetQuizStats']();
 }
 
 export function GetRecentLogLines(arg1) {
@@ -138,12 +166,36 @@ export function GetSavedServers() {
   return window['go']['main']['App']['GetSavedServers']();
 }
 
+export function GetSightCollection() {
+  return window['go']['main']['App']['GetSightCollection']();
+}
+
+export function GetSimbriefUser() {
+  return window['go']['main']['App']['GetSimbriefUser']();
+}
+
+export function GetUILanguage() {
+  return window['go']['main']['App']['GetUILanguage']();
+}
+
 export function GetXPlanePath() {
   return window['go']['main']['App']['GetXPlanePath']();
 }
 
+export function GetYearReview(arg1) {
+  return window['go']['main']['App']['GetYearReview'](arg1);
+}
+
+export function HistoricTour(arg1, arg2) {
+  return window['go']['main']['App']['HistoricTour'](arg1, arg2);
+}
+
 export function ImportFms() {
   return window['go']['main']['App']['ImportFms']();
+}
+
+export function ImportPassportCode(arg1) {
+  return window['go']['main']['App']['ImportPassportCode'](arg1);
 }
 
 export function ImportTourCode(arg1) {
@@ -158,8 +210,16 @@ export function JoinSession(arg1, arg2, arg3) {
   return window['go']['main']['App']['JoinSession'](arg1, arg2, arg3);
 }
 
+export function ListBuddyPassports() {
+  return window['go']['main']['App']['ListBuddyPassports']();
+}
+
 export function ListFlights() {
   return window['go']['main']['App']['ListFlights']();
+}
+
+export function ListHistoricRoutes() {
+  return window['go']['main']['App']['ListHistoricRoutes']();
 }
 
 export function ListProfiles() {
@@ -182,8 +242,20 @@ export function LoadProfile(arg1) {
   return window['go']['main']['App']['LoadProfile'](arg1);
 }
 
+export function LoadSimbrief(arg1) {
+  return window['go']['main']['App']['LoadSimbrief'](arg1);
+}
+
 export function NearestAirports(arg1, arg2) {
   return window['go']['main']['App']['NearestAirports'](arg1, arg2);
+}
+
+export function NewQuizRound(arg1) {
+  return window['go']['main']['App']['NewQuizRound'](arg1);
+}
+
+export function PassportShareCode() {
+  return window['go']['main']['App']['PassportShareCode']();
 }
 
 export function PlanAutoRoute(arg1) {
@@ -194,12 +266,20 @@ export function ReloadCsl() {
   return window['go']['main']['App']['ReloadCsl']();
 }
 
+export function RunPreflightCheck() {
+  return window['go']['main']['App']['RunPreflightCheck']();
+}
+
 export function SaveChecklists(arg1, arg2) {
   return window['go']['main']['App']['SaveChecklists'](arg1, arg2);
 }
 
 export function SaveProfile(arg1, arg2) {
   return window['go']['main']['App']['SaveProfile'](arg1, arg2);
+}
+
+export function SaveQuizResult(arg1) {
+  return window['go']['main']['App']['SaveQuizResult'](arg1);
 }
 
 export function SaveServer(arg1, arg2) {
@@ -214,6 +294,10 @@ export function ScResync() {
   return window['go']['main']['App']['ScResync']();
 }
 
+export function ScanFlightSights(arg1) {
+  return window['go']['main']['App']['ScanFlightSights'](arg1);
+}
+
 export function SearchAirports(arg1) {
   return window['go']['main']['App']['SearchAirports'](arg1);
 }
@@ -224,6 +308,10 @@ export function SearchDatarefs(arg1) {
 
 export function SetApproachCoach(arg1) {
   return window['go']['main']['App']['SetApproachCoach'](arg1);
+}
+
+export function SetCallsign(arg1) {
+  return window['go']['main']['App']['SetCallsign'](arg1);
 }
 
 export function SetChecklistWatch(arg1) {
@@ -242,12 +330,24 @@ export function SetPrefs(arg1, arg2, arg3, arg4, arg5, arg6) {
   return window['go']['main']['App']['SetPrefs'](arg1, arg2, arg3, arg4, arg5, arg6);
 }
 
+export function SetUILanguage(arg1) {
+  return window['go']['main']['App']['SetUILanguage'](arg1);
+}
+
+export function SetXPlanePath(arg1) {
+  return window['go']['main']['App']['SetXPlanePath'](arg1);
+}
+
 export function ShareChecklistState(arg1) {
   return window['go']['main']['App']['ShareChecklistState'](arg1);
 }
 
 export function ShareRoute(arg1) {
   return window['go']['main']['App']['ShareRoute'](arg1);
+}
+
+export function SimbriefPlanForFlight(arg1) {
+  return window['go']['main']['App']['SimbriefPlanForFlight'](arg1);
 }
 
 export function StartLearn() {

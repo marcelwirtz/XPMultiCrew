@@ -357,3 +357,18 @@ func TestParseSelfPosEngine(t *testing.T) {
 		t.Fatalf("6-field SELF_POS parsed wrong: %+v", p)
 	}
 }
+
+func TestApplyStatusMessageParsesPerf(t *testing.T) {
+	c := NewPluginClient()
+	if c.Perf() != nil {
+		t.Fatal("perf before any PERF line")
+	}
+	c.applyStatusMessage("PERF 312 4100 298\n")
+	if p := c.Perf(); p == nil || p.AvgUs != 312 || p.MaxUs != 4100 || p.Frames != 298 {
+		t.Fatalf("%+v", p)
+	}
+	c.applyStatusMessage("PERF \n")
+	if c.Perf() != nil {
+		t.Fatal("empty PERF kept the old window")
+	}
+}

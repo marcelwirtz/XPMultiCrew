@@ -56,6 +56,8 @@ type AirportDetail struct {
 	ElevationFt int         `json:"elevationFt"`
 	Runways     []string    `json:"runways"`
 	Frequencies []Frequency `json:"frequencies"`
+	Country     string      `json:"country,omitempty"` // ISO 3166 alpha-3 - see fillCountries
+	Region      string      `json:"-"`                 // apt.dat 1302 region_code, only while parsing
 }
 
 // Frequency is one apt.dat 50-56 / 1050-1056 row.
@@ -65,7 +67,7 @@ type Frequency struct {
 	Name string `json:"name"`
 }
 
-const airportCacheVersion = 4
+const airportCacheVersion = 5
 
 type airportCacheFile struct {
 	Version int                      `json:"version"`
@@ -203,6 +205,15 @@ func parseAptDat(r io.Reader) (AirportData, error) {
 			if v, ok := num(strings.TrimSpace(line[len("1302 datum_lat "):])); ok {
 				cur.datumLat, cur.hasDatumLat = v, true
 			}
+		case strings.HasPrefix(line, "1302 country "):
+			// "DEU", or "NLD Netherlands" - anything else is free text.
+			if f := strings.Fields(line[len("1302 country "):]); len(f) > 0 {
+				if c, ok := countryByISO3(f[0]); ok && f[0] == c.ISO3 {
+					cur.detail.Country = c.ISO3
+				}
+			}
+		case strings.HasPrefix(line, "1302 region_code "):
+			cur.detail.Region = strings.TrimSpace(line[len("1302 region_code "):])
 		case strings.HasPrefix(line, "1302 datum_lon "):
 			if v, ok := num(strings.TrimSpace(line[len("1302 datum_lon "):])); ok {
 				cur.datumLon, cur.hasDatumLon = v, true
@@ -284,7 +295,50 @@ func parseAptDat(r io.Reader) (AirportData, error) {
 		}
 	}
 	flush()
+	fillCountries(data.Details)
 	return data, lines.err
+}
+
+// fillCountries gives airports without a 1302 country row (about one in
+// seven) the country most airports of their ICAO region have - the region
+// from their 1302 region_code row, or the first two letters of a 4-letter
+// ICAO ident. Learned from the same apt.dat, so no hand-made prefix table.
+func fillCountries(details map[string]AirportDetail) {
+	regionOf := func(ident string, d AirportDetail) string {
+		if d.Region != "" {
+			return d.Region
+		}
+		if len(ident) == 4 && strings.IndexFunc(ident, func(r rune) bool { return r < 'A' || r > 'Z' }) < 0 {
+			return ident[:2]
+		}
+		return ""
+	}
+	votes := map[string]map[string]int{}
+	for ident, d := range details {
+		if r := regionOf(ident, d); r != "" && d.Country != "" {
+			if votes[r] == nil {
+				votes[r] = map[string]int{}
+			}
+			votes[r][d.Country]++
+		}
+	}
+	best := map[string]string{}
+	for r, v := range votes {
+		top, n := "", 0
+		for c, k := range v {
+			if k > n || (k == n && c < top) {
+				top, n = c, k
+			}
+		}
+		best[r] = top
+	}
+	for ident, d := range details {
+		if d.Country == "" {
+			d.Country = best[regionOf(ident, d)]
+		}
+		d.Region = ""
+		details[ident] = d
+	}
 }
 
 // offsetLineReader reads lines like bufio.Scanner, but also knows the byte

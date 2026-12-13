@@ -27,6 +27,8 @@ import {
   GetNavData,
   GetRouteBriefing,
   GetRouteSights,
+  GetSimbriefUser,
+  LoadSimbrief,
   SuggestDestinations,
   ImportFms,
   PlanAutoRoute,
@@ -310,7 +312,7 @@ function routeGeoJson(waypoints, props = {}) {
 // Bottom to top: airspaces, runways/airports, navaids/VRPs, shared route,
 // own route, aircraft. Sources that arrive late are inserted below the
 // first layer from this list that already exists.
-const kLayerOrder = ['airspace-fill', 'airspace-line', 'airspace-labels', 'runways', 'airports', 'airport-labels',
+const kLayerOrder = ['ofm-chart', 'airspace-fill', 'airspace-line', 'airspace-labels', 'runways', 'airports', 'airport-labels',
   'nav-points', 'sights-points', 'sights-labels', 'wx-stations', 'wx-labels', 'tracks-line', 'shared-route-line', 'shared-route-points', 'route-line', 'route-points',
   'measure-line', 'measure-label', 'aircraft'];
 
@@ -566,7 +568,23 @@ function addWxLayers() {
 
 // (Re-)adds everything on top of the base style - needed after every
 // setStyle(), which throws away custom sources, layers and images.
+// Real VFR charts from open flightmaps (most of Europe and a few more
+// countries): a transparent aeronautical overlay (airspaces, VRPs,
+// frequencies, obstacles) drawn from zoom 7 to 12 - stretched beyond.
+// Licensed for any use with this credit line, see openflightmaps.org.
+const kOfmTiles = 'https://nwy-tiles-api.prod.newaydata.com/tiles/{z}/{x}/{y}.png?path=latest/aero/latest';
+
+function addOfmLayer() {
+  if (map.getSource('ofm')) return;
+  map.addSource('ofm', {
+    type: 'raster', tiles: [kOfmTiles], tileSize: 512, minzoom: 7, maxzoom: 12,
+    attribution: '<a href="https://www.openflightmaps.org" target="_blank">© open flightmaps contributors</a>',
+  });
+  addLayer({ id: 'ofm-chart', type: 'raster', source: 'ofm', minzoom: 6, paint: { 'raster-opacity': 0.9 }, layout: { visibility: 'none' } });
+}
+
 function addOverlays() {
+  addOfmLayer();
   addAircraftLayer();
   addRouteLayers();
   addTracksLayer();
@@ -583,9 +601,9 @@ function addOverlays() {
 
 function layerPrefs() {
   try {
-    return { vfr: true, airspace: true, tracks: true, ...JSON.parse(storageGet(kLayerStorageKey) || '{}') };
+    return { vfr: true, airspace: true, tracks: true, ofm: false, ...JSON.parse(storageGet(kLayerStorageKey) || '{}') };
   } catch (e) {
-    return { vfr: true, airspace: true, tracks: true };
+    return { vfr: true, airspace: true, tracks: true, ofm: false };
   }
 }
 
@@ -595,6 +613,7 @@ function applyLayerVisibility() {
   const set = (id, on) => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
   set('nav-points', prefs.vfr);
   set('tracks-line', prefs.tracks);
+  set('ofm-chart', prefs.ofm);
   for (const id of ['airspace-fill', 'airspace-line', 'airspace-labels']) set(id, prefs.airspace);
 }
 
@@ -969,6 +988,7 @@ async function createMap() {
   document.getElementById('layer-vfr').checked = prefs.vfr;
   document.getElementById('layer-airspace').checked = prefs.airspace;
   document.getElementById('layer-tracks').checked = prefs.tracks;
+  document.getElementById('layer-ofm').checked = prefs.ofm;
   loadRoute();
   try {
     map = new maplibregl.Map({
@@ -994,12 +1014,17 @@ async function createMap() {
   // A map that never finishes loading shows nothing but its background -
   // say so instead of leaving a black box.
   const slowText = 'The map is taking unusually long to load - no internet connection, or the map engine couldn\'t start in this system\'s webview.';
+  // A flag, not a text comparison: the German UI (i18n.js) translates the text.
+  let slowShown = false;
   const loadWatchdog = setTimeout(() => {
-    if (!map.loaded() && !document.getElementById('map-message').textContent) setMapMessage(slowText);
+    if (!map.loaded() && !document.getElementById('map-message').textContent) {
+      setMapMessage(slowText);
+      slowShown = true;
+    }
   }, 20000);
   map.once('load', () => {
     clearTimeout(loadWatchdog);
-    if (document.getElementById('map-message').textContent === slowText) setMapMessage('');
+    if (slowShown) setMapMessage('');
   });
   map.on('dragstart', () => setFollow(false));
   map.on('moveend', refreshAirspaces);
@@ -1061,7 +1086,7 @@ document.getElementById('map-style').addEventListener('change', (e) => {
 });
 document.getElementById('map-follow').addEventListener('change', (e) => setFollow(e.target.checked));
 document.getElementById('map-fit').addEventListener('click', fitAll);
-for (const [id, key] of [['layer-vfr', 'vfr'], ['layer-airspace', 'airspace'], ['layer-tracks', 'tracks']]) {
+for (const [id, key] of [['layer-vfr', 'vfr'], ['layer-airspace', 'airspace'], ['layer-tracks', 'tracks'], ['layer-ofm', 'ofm']]) {
   document.getElementById(id).addEventListener('change', (e) => {
     storageSet(kLayerStorageKey, JSON.stringify({ ...layerPrefs(), [key]: e.target.checked }));
     applyLayerVisibility();
@@ -1427,6 +1452,45 @@ for (const id of ['auto-from', 'auto-to']) {
     if (e.key === 'Enter') planAutoRoute();
   });
 }
+
+// SimBrief (companion/simbrief.go): the latest plan of the saved SimBrief
+// user becomes the route; Shift-click (or an error) asks for the user.
+async function loadSimbrief(askUser) {
+  let user = '';
+  try {
+    user = await GetSimbriefUser();
+  } catch (e) {
+    // asked below
+  }
+  if (askUser || !user) {
+    user = prompt('Your SimBrief username or pilot ID (simbrief.com → Account Settings):', user || '');
+    if (!user) return;
+  }
+  if (route.waypoints.length && !confirm('Replace the current route with your SimBrief plan?')) return;
+  const btn = document.getElementById('route-simbrief');
+  btn.disabled = true;
+  setRouteNote('Loading your latest SimBrief plan...', true);
+  try {
+    const res = await LoadSimbrief(user);
+    const p = res.plan;
+    route = { ...route, ...res.route, tasKt: route.tasKt };
+    document.getElementById('route-name').value = route.name;
+    document.getElementById('route-cruise').value = route.cruiseFt;
+    renderRoute();
+    const shown = route.waypoints.length < p.fixes.length ? ` - ${route.waypoints.length} of ${p.fixes.length} points shown` : '';
+    setRouteNote(`SimBrief: ${p.callsign ? `${p.callsign} ` : ''}${p.origin} → ${p.destination}${p.aircraft ? ` · ${p.aircraft}` : ''} · FL${Math.round(p.cruiseFt / 100)} · ${Math.round(p.distanceNm)} NM${shown}. The Debrief shows this plan next to the track you fly.`);
+    if (map && route.waypoints.length) {
+      const pts = route.waypoints.map((w) => [w.lon, w.lat]);
+      map.fitBounds(pts.reduce((b, pt) => b.extend(pt), new maplibregl.LngLatBounds(pts[0], pts[0])), { padding: 60, maxZoom: 11 });
+    }
+  } catch (e) {
+    setRouteNote(`${e}`);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+document.getElementById('route-simbrief').addEventListener('click', (e) => loadSimbrief(e.shiftKey));
 
 document.getElementById('route-import').addEventListener('click', async () => {
   try {

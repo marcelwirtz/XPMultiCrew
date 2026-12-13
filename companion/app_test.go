@@ -13,11 +13,18 @@ import (
 // short timeout.
 func recvLine(t *testing.T) (*net.UDPConn, func() string) {
 	t.Helper()
-	conn, err := net.ListenUDP("udp", &net.UDPAddr{Port: pluginPort, IP: net.ParseIP("127.0.0.1")})
+	// A port of its own, not the real plugin port: a companion or X-Plane
+	// running on this machine would send into the test otherwise.
+	conn, err := net.ListenUDP("udp", &net.UDPAddr{Port: 0, IP: net.ParseIP("127.0.0.1")})
 	if err != nil {
-		t.Fatalf("failed to bind plugin port %d (something else already listening?): %v", pluginPort, err)
+		t.Fatalf("failed to listen: %v", err)
 	}
-	t.Cleanup(func() { _ = conn.Close() })
+	old := pluginSendAddr
+	pluginSendAddr = conn.LocalAddr().String()
+	t.Cleanup(func() {
+		pluginSendAddr = old
+		_ = conn.Close()
+	})
 
 	return conn, func() string {
 		buf := make([]byte, 256)

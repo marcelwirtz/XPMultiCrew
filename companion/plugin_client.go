@@ -26,6 +26,7 @@ type FormationPeer struct {
 	ID       uint32 `json:"id"`
 	ICAO     string `json:"icao"`
 	Callsign string `json:"callsign"`
+	Protocol int    `json:"protocol,omitempty"` // the peer's packet protocol_version (plugin v0.5.5+), 0 = unknown
 }
 
 // MapPosition is one aircraft on the map page - see control_listener.h's
@@ -114,6 +115,7 @@ type PluginClient struct {
 	cslStatus              string // "" until the plugin has pushed one - see control_listener.h's CSL_STATUS
 	prefsEncoded           string // raw PREFS value, "" until pushed
 	ownIcao                string
+	perf                   *PluginPerf
 	tcasStatus             string // see control_listener.h's TCAS_STATUS
 	learn                  LearnStatus
 	sharedRoute            *SharedRoute
@@ -158,8 +160,13 @@ func NewPluginClient() *PluginClient {
 // Send fires a single command line at the plugin. UDP is fire-and-forget -
 // a successful Send only means the packet left this machine's loopback
 // interface, not that the plugin is actually running/listening.
+// pluginSendAddr is where commands go - a var so tests can listen on a
+// port of their own instead of the real plugin port (a running companion
+// or X-Plane would talk into the test otherwise).
+var pluginSendAddr = fmt.Sprintf("127.0.0.1:%d", pluginPort)
+
 func (c *PluginClient) Send(line string) error {
-	conn, err := net.Dial("udp", fmt.Sprintf("127.0.0.1:%d", pluginPort))
+	conn, err := net.Dial("udp", pluginSendAddr)
 	if err != nil {
 		return err
 	}
@@ -461,6 +468,40 @@ func (c *PluginClient) TcasStatus() string {
 
 // OwnIcao returns the ICAO type of the aircraft currently loaded in
 // X-Plane, "" if unknown.
+// PluginPerf is the plugin's own time per X-Plane frame (PERF line): the
+// average and the slowest frame over the last 5 s.
+type PluginPerf struct {
+	AvgUs  float64 `json:"avgUs"`
+	MaxUs  float64 `json:"maxUs"`
+	Frames int     `json:"frames"`
+}
+
+func parsePluginPerf(v string) *PluginPerf {
+	f := strings.Fields(v)
+	if len(f) != 3 {
+		return nil
+	}
+	avg, err1 := strconv.ParseFloat(f[0], 64)
+	mx, err2 := strconv.ParseFloat(f[1], 64)
+	n, err3 := strconv.Atoi(f[2])
+	if err1 != nil || err2 != nil || err3 != nil || n <= 0 {
+		return nil
+	}
+	return &PluginPerf{AvgUs: avg, MaxUs: mx, Frames: n}
+}
+
+// Perf returns the plugin's last PERF window, nil before one arrived (or
+// from a plugin older than v0.5.5).
+func (c *PluginClient) Perf() *PluginPerf {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.perf == nil {
+		return nil
+	}
+	p := *c.perf
+	return &p
+}
+
 func (c *PluginClient) OwnIcao() string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -532,6 +573,8 @@ func (c *PluginClient) applyStatusMessage(payload string) {
 			c.cslStatus = value
 		case "PREFS":
 			c.prefsEncoded = value
+		case "PERF":
+			c.perf = parsePluginPerf(value)
 		case "OWN_ICAO":
 			c.ownIcao = value
 		case "TCAS_STATUS":
@@ -590,7 +633,13 @@ func parseFormationPeers(encoded string) []FormationPeer {
 			continue
 		}
 		icao, callsign, _ := strings.Cut(icao, ":")
-		peers = append(peers, FormationPeer{ID: uint32(id), ICAO: icao, Callsign: callsign})
+		protocol := 0
+		if i := strings.LastIndex(callsign, ":"); i >= 0 {
+			if v, err := strconv.Atoi(callsign[i+1:]); err == nil {
+				callsign, protocol = callsign[:i], v
+			}
+		}
+		peers = append(peers, FormationPeer{ID: uint32(id), ICAO: icao, Callsign: callsign, Protocol: protocol})
 	}
 	return peers
 }

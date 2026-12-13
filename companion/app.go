@@ -50,6 +50,7 @@ type statusEvent struct {
 	ApproachCoach          *bool              `json:"approachCoach"`   // nil = plugin hasn't said (not running / too old)
 	Recording              *RecordingInfo     `json:"recording,omitempty"`
 	FlightsVersion         int                `json:"flightsVersion"` // a flight was saved
+	Perf                   *PluginPerf        `json:"perf,omitempty"`
 }
 
 // App is bound to the frontend via wails.Run's Bind option - every exported
@@ -75,6 +76,7 @@ type App struct {
 
 	landings       landingBook
 	recMu          sync.Mutex
+	sightsMu       sync.Mutex // sights.json (sightcollection.go)
 	recorder       flightRecorder
 	flights        flightIndex
 	flightsVersion int // guarded by recMu
@@ -149,6 +151,7 @@ func (a *App) pollStatus() {
 			ApproachCoach:          a.plugin.ApproachCoach(),
 			Recording:              recording,
 			FlightsVersion:         flightsVersion,
+			Perf:                   a.plugin.Perf(),
 		})
 	}
 }

@@ -100,3 +100,26 @@ func (a *App) ImportTourCode(code string) (Tour, error) {
 func (a *App) TourLegSights(t Tour) ([][]Sight, error) {
 	return tourLegSights(t)
 }
+
+// ListHistoricRoutes returns the bundled historic routes (historic_routes.go).
+func (a *App) ListHistoricRoutes() ([]HistoricRoute, error) {
+	_, airports, _, err := a.tourInputs()
+	if err != nil {
+		return nil, err
+	}
+	return listHistoricRoutes(airports)
+}
+
+// HistoricTour makes a tour from a historic route (not saved yet).
+func (a *App) HistoricTour(id string, tasKt int) (Tour, error) {
+	_, airports, _, err := a.tourInputs()
+	if err != nil {
+		return Tour{}, err
+	}
+	t, err := historicTour(airports, id, tasKt, nowUTC())
+	if err != nil {
+		return Tour{}, err
+	}
+	applyProgress(&t, nil)
+	return t, nil
+}

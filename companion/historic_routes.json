@@ -1,0 +1,252 @@
+[
+  {
+    "id": "berlin-airlift",
+    "title": "The Berlin Airlift",
+    "era": "1948-1949",
+    "region": "Germany",
+    "summary": "Supplying a whole city by air: the three corridors into blockaded West Berlin.",
+    "intro": "On 24 June 1948 the Soviet Union cut every road, railway and canal into West Berlin. Two million people had food for only about five weeks. The Western Allies answered with something nobody thought possible: supplying a whole city by air. For almost 15 months aircraft landed in Berlin every few minutes, day and night, through three air corridors only 20 miles wide. By the end about 2.3 million tons of food, coal and goods had been flown in on around 278,000 flights.",
+    "aircraft": "C-47 / DC-3 or C-54 / DC-4 for the real feel - but anything goes.",
+    "cruiseFt": 3500,
+    "legs": [
+      {
+        "from": "ETOU", "to": "EDDI",
+        "title": "Southern corridor: Wiesbaden to Tempelhof",
+        "story": "Wiesbaden and Rhein-Main were the American bases at the southern end of the airlift. The first USAF C-47s of 'Operation Vittles' flew into Tempelhof on 26 June 1948. Tempelhof lies in the middle of the city, and the approach came in low over the rooftops of the apartment blocks. Here pilot Gail Halvorsen started dropping candy on little handkerchief parachutes to the children waiting at the fence - the Berliners called the aircraft 'Rosinenbomber', raisin bombers.",
+        "tip": "The southern corridor was one way: into Berlin only. The airlift flew at fixed altitudes, speeds and intervals - try to hold yours exactly. Tempelhof is marked closed in X-Plane, but its runways are still there."
+      },
+      {
+        "from": "EDDI", "to": "ETHS",
+        "title": "Central corridor out: to Fassberg",
+        "story": "The central corridor towards Hannover was the only one flown in both directions, so the empty aircraft went home this way. Fassberg on the Lüneburg Heath became a coal base: from August 1948 American C-54s flew coal from here around the clock. Coal was the dirtiest cargo of all - the dust got into everything, the crews' lungs and the instruments included.",
+        "tip": "Fassberg (ETHS) is a military airfield today - in X-Plane you can land there anyway."
+      },
+      {
+        "from": "ETHS", "to": "EDDT",
+        "title": "Central corridor in: Tegel, built in 90 days",
+        "story": "Tempelhof and Gatow alone could not take enough aircraft, so a new airfield was built at Tegel in the French sector. From August to November 1948 around 19,000 Berliners - many of them women - built it in shifts, largely by hand, in about 90 days. Its runway was the longest in Europe at the time. The first aircraft landed there in November 1948.",
+        "tip": "Tegel closed in 2020 and is marked closed in X-Plane, but the runways are still there. Gatow, the British airfield, doesn't exist in X-Plane anymore - look for it on the left, west of the Havel, on final."
+      },
+      {
+        "from": "EDDT", "to": "ETNW",
+        "title": "Back to Wunstorf: Operation Plainfare",
+        "story": "The British side of the airlift was called Operation Plainfare, and it began at Wunstorf near Hannover at the end of June 1948 with RAF Dakotas, later Yorks. British civil charter companies flew too, with anything that could carry a load: converted bombers as fuel tankers, and Sunderland flying boats that landed on the Havel lakes in Berlin. The flying boats carried salt, because their hulls were built to resist corrosion.",
+        "tip": "Look down at the Havel lakes right after takeoff from Tegel - that's where the flying boats landed."
+      },
+      {
+        "from": "ETNW", "to": "EDDH",
+        "title": "Over to Hamburg",
+        "story": "The northern corridor started at Hamburg, Lübeck and Schleswigland. Hamburg's Fuhlsbüttel was a base for the civil charter airlines that flew for the British. It opened in 1911 and is one of the oldest airports in the world still at its original site.",
+        "tip": "A short positioning leg across the Lüneburg Heath - a good evening to try the other seat or the other aircraft."
+      },
+      {
+        "from": "EDDH", "to": "EDDI",
+        "title": "Northern corridor: the Easter Parade",
+        "story": "The northern corridor was one way into Berlin, like the southern one. At Easter 1949 the airlift's commander, General William Tunner, wanted to show what his machine could do: in the 24 hours from 15 to 16 April, 1,398 flights brought in almost 13,000 tons - more than one landing a minute. Less than a month later, on 12 May 1949, the Soviet Union lifted the blockade. The flights went on until September to build up stocks. You finish where the raisin bombers landed.",
+        "tip": "Fly it like the Easter Parade: one of you lands, the other follows a few minutes behind."
+      }
+    ]
+  },
+  {
+    "id": "us-air-mail",
+    "title": "Transcontinental Air Mail",
+    "era": "1920-1927",
+    "region": "USA",
+    "summary": "New York to San Francisco with the mail, along the world's first lighted airway.",
+    "intro": "In September 1920 the US Post Office opened an air mail route from New York to San Francisco. Pilots flew war-surplus DH-4 biplanes in open cockpits, navigating by railroads, rivers and landmarks in every kind of weather - and many of them didn't survive. At first the mail went on by train at night. From 1923 the route got the world's first lighted airway, beacons on towers every few miles across the country, and from 1924 the mail flew through the night, coast to coast in about a day and a half instead of three days by train. In 1927 private airlines took the route over.",
+    "aircraft": "Something slow with an open-cockpit spirit: a Cub, a C172, a Baron for the long legs.",
+    "cruiseFt": 5500,
+    "legs": [
+      {
+        "from": "KFRG", "to": "N96",
+        "title": "Long Island to Bellefonte",
+        "story": "The mail started at Hazelhurst Field in Mineola on Long Island, a few miles from today's Republic Airport. Hazelhurst later became part of Roosevelt Field, from where Charles Lindbergh took off for Paris in 1927. The first leg crossed New Jersey and Pennsylvania to Bellefonte, a small town in a valley of the Allegheny Mountains.",
+        "tip": "Bellefonte's strip (N96) is short and sits in a valley. University Park (KUNV) is next door if you need a longer runway."
+      },
+      {
+        "from": "N96", "to": "KBKL",
+        "title": "The Hell Stretch",
+        "story": "Between Bellefonte and Cleveland lay the Alleghenies, and the pilots called this part the 'Hell Stretch'. Low cloud hid the ridges, there were few fields to put down in, and the Liberty engines failed often. Pilots scud-ran under the cloud, following valleys and railroad lines.",
+        "tip": "Burke Lakefront lies right on Lake Erie by downtown Cleveland - a beautiful arrival.",
+        "cruiseFt": 4500
+      },
+      {
+        "from": "KBKL", "to": "KMDW",
+        "title": "Along Lake Erie to Chicago",
+        "story": "The route followed the lake shore and the railroads west to Chicago, the hub where the eastern and the western half of the route met. The air mail used Grant Park, Checkerboard Field and Maywood before Chicago Municipal opened in 1927 - today's Midway.",
+        "tip": "Stay south of Chicago O'Hare's airspace on the way in."
+      },
+      {
+        "from": "KMDW", "to": "KIOW",
+        "title": "Across the Mississippi to Iowa City",
+        "story": "On the night of 22 to 23 February 1921 Jack Knight came through here in the dark, on a stretch he had never flown before. The Post Office was trying to prove that the mail could fly day and night from coast to coast; of the planes that set out, only one relay got through - Knight's. He found Iowa City by the bonfires people had lit for him, refuelled, and flew on to Chicago through snow. The mail reached New York 33 hours after leaving San Francisco.",
+        "tip": "Fly this one at dusk or at night, the way Knight did."
+      },
+      {
+        "from": "KIOW", "to": "KOMA",
+        "title": "To Omaha on the Missouri",
+        "story": "Omaha was a division point on the route. On Jack Knight's night in 1921 he had flown in from North Platte, and here he should have handed the mail on - but his relief pilot was stuck in Chicago by the snow. So Knight, already tired, simply kept going east.",
+        "tip": "Follow the Interstate west across the Iowa farmland - perfect pilotage country."
+      },
+      {
+        "from": "KOMA", "to": "KLBF",
+        "title": "Along the Platte",
+        "story": "West of Omaha the route followed the Platte River and the Union Pacific railroad across the plains - easy to navigate by day. In 1923 this part got the first lighted airway: rotating beacons on towers every 10 miles or so, and next to them big concrete arrows on the ground pointing to the next one. Jack Knight's famous night began here at North Platte.",
+        "tip": "No GPS today: keep the river and the railroad on one side and follow them."
+      },
+      {
+        "from": "KLBF", "to": "KCYS",
+        "title": "Up to Cheyenne",
+        "story": "The ground rises steadily all the way to Cheyenne, at 6,000 feet. Cheyenne was the route's big maintenance base, where the DH-4s were overhauled - and the jumping-off point for the mountains.",
+        "tip": "Cheyenne is high: watch the density altitude on landing and on the next takeoff.",
+        "cruiseFt": 8500
+      },
+      {
+        "from": "KCYS", "to": "KRKS",
+        "title": "Over the Rockies",
+        "story": "West of Cheyenne lie the Laramie Mountains and the Continental Divide. The DH-4s, heavy with mail, could barely climb high enough, so the pilots followed the Union Pacific line through the lowest passes. Rock Springs was a refuelling stop in the high desert of Wyoming.",
+        "tip": "The terrain passes 8,500 ft around Laramie - plan 10,500 ft or more and keep an eye on the weather in the passes.",
+        "cruiseFt": 10500
+      },
+      {
+        "from": "KRKS", "to": "KSLC",
+        "title": "Over the Wasatch to Salt Lake",
+        "story": "Past Fort Bridger and over the Wasatch range, then down to the Great Salt Lake. Salt Lake City's air mail field of 1920 grew into today's international airport.",
+        "tip": "The descent from the Wasatch to the valley is steep - start down early.",
+        "cruiseFt": 10500
+      },
+      {
+        "from": "KSLC", "to": "KEKO",
+        "title": "Across the salt flats",
+        "story": "West of Salt Lake lie the salt flats and the Great Basin: empty, endless and hot. An engine failure out here meant a forced landing in the desert and a long walk to the next railroad.",
+        "tip": "Look out for the Bonneville Salt Flats near Wendover on the Utah-Nevada line.",
+        "cruiseFt": 9500
+      },
+      {
+        "from": "KEKO", "to": "KRNO",
+        "title": "Basin and Range",
+        "story": "From Elko to Reno the route crossed ridge after ridge of Nevada's Basin and Range country, following the Humboldt River and the railroad. Reno was the last stop before the most feared obstacle of all.",
+        "tip": "Ridges up to 9,000 ft on the way - stay high and use the valleys if the cloud comes down.",
+        "cruiseFt": 10500
+      },
+      {
+        "from": "KRNO", "to": "KSFO",
+        "title": "Over the Sierra Nevada to the Golden Gate",
+        "story": "The last leg crossed the Sierra Nevada, with its snowstorms and peaks above 10,000 feet. Then the pilots came down into the Sacramento Valley and out over the bay. The mail ended at fields by San Francisco Bay - at first right in the city near the Golden Gate.",
+        "tip": "Donner Pass, along the railroad and I-80, is the low way over. Then enjoy the bay.",
+        "cruiseFt": 11500
+      }
+    ]
+  },
+  {
+    "id": "aeropostale",
+    "title": "L'Aéropostale: Toulouse to Dakar",
+    "era": "1918-1930",
+    "region": "Spain, Morocco, Sahara",
+    "summary": "The legendary French mail line along the coast of Spain and the Sahara - Saint-Exupéry's line.",
+    "intro": "In 1918 the Toulouse industrialist Pierre-Georges Latécoère had a plan everybody called impossible: carry mail by air from France to Africa, and on to South America. His company - later called the Aéropostale - built the line stop by stop along the coast of Spain, Morocco and the Sahara to Dakar. Its pilots became legends: Jean Mermoz, Henri Guillaumet, and Antoine de Saint-Exupéry, who wrote about the line in 'Southern Mail', 'Night Flight' and 'Wind, Sand and Stars'.",
+    "aircraft": "A single-engine taildragger fits the Breguet 14 spirit - a twin is more relaxing over the desert.",
+    "cruiseFt": 4500,
+    "legs": [
+      {
+        "from": "LFCL", "to": "LEBL",
+        "title": "Over the Pyrenees",
+        "story": "The line started at Montaudran, Toulouse's old airfield, just next to Lasbordes where you take off today. On Christmas Day 1918 Latécoère himself flew to Barcelona as a passenger, to show that it could be done. New pilots had to prove themselves on this stretch first, across the Pyrenees in Breguet 14 biplanes, in all weather.",
+        "tip": "Cross the Pyrenees at their eastern end near the coast, where they are lowest.",
+        "cruiseFt": 7500
+      },
+      {
+        "from": "LEBL", "to": "LEAL",
+        "title": "Down the Spanish coast",
+        "story": "From Barcelona south along the Mediterranean coast, past the Ebro delta and Valencia, to Alicante. Saint-Exupéry flew the mail along this coast after he joined the company in 1926.",
+        "tip": "Keep the coast on your left - with the Ebro delta halfway as the big landmark."
+      },
+      {
+        "from": "LEAL", "to": "LEMG",
+        "title": "To Málaga",
+        "story": "On along the coast, under the Sierra Nevada, to Málaga - the line's last stop in Europe.",
+        "tip": "The Sierra Nevada rises to more than 11,000 ft inland - stay along the coast."
+      },
+      {
+        "from": "LEMG", "to": "GMTT",
+        "title": "Across the Strait to Africa",
+        "story": "A short hop across the Strait of Gibraltar - but in a single-engine Breguet over open water. Tangier, on the other side, was an international zone at the time.",
+        "tip": "Look out for the Rock of Gibraltar on the right as you cross."
+      },
+      {
+        "from": "GMTT", "to": "GMMN",
+        "title": "Down the coast to Casablanca",
+        "story": "Down the Atlantic coast past Rabat to Casablanca, the line's big base in Morocco. The line reached Casablanca in 1919, and for six years this was where the mail ended.",
+        "tip": "The Atlantic coast is the whole navigation - Rabat halfway."
+      },
+      {
+        "from": "GMMN", "to": "GMAD",
+        "title": "To Agadir, edge of the desert",
+        "story": "Past Essaouira to Agadir, the last friendly town before the desert. Beyond lay hundreds of miles of coast that no colonial power really controlled.",
+        "tip": "The High Atlas comes down to the sea before Agadir - stay over the coast."
+      },
+      {
+        "from": "GMAD", "to": "GMML",
+        "title": "Cap Juby",
+        "story": "Cap Juby, today's Tarfaya, was a Spanish fort on a coast of sand and wind. From 1927 to 1928 Antoine de Saint-Exupéry was the station chief here. He negotiated with the desert tribes to free captured pilots, went out to rescue crews downed in the sand, and wrote his first novel, 'Southern Mail'. Tarfaya has no runway in X-Plane: fly low along the coast past it and land at Laayoune, about 100 km further south.",
+        "tip": "Look for Tarfaya on the map - an old fort, the Casa del Mar, stands in the surf just offshore.",
+        "points": [ { "name": "Cap Juby (Tarfaya)", "lat": 27.939, "lon": -12.926 } ]
+      },
+      {
+        "from": "GMML", "to": "GMMH",
+        "title": "Villa Cisneros",
+        "story": "Along the empty coast of the Río de Oro to Villa Cisneros, a Spanish fort on a long peninsula - today's Dakhla. Over this stretch the mail planes flew in pairs, so that one could land and pick up the crew if the other went down in the desert. Some pilots were captured and held for ransom.",
+        "tip": "Fly it as a pair, like the line did - stay in sight of each other."
+      },
+      {
+        "from": "GMMH", "to": "GQPP",
+        "title": "Port-Étienne",
+        "story": "On south to Port-Étienne, today's Nouadhibou in Mauritania, at the tip of the Cap Blanc peninsula - a refuelling stop at the end of the world.",
+        "tip": "The airport lies on the peninsula - the bay of Lévrier is on its east side."
+      },
+      {
+        "from": "GQPP", "to": "GOSS",
+        "title": "Saint-Louis and the leap to South America",
+        "story": "The longest leg over the desert, past the Banc d'Arguin, to Saint-Louis on the Senegal river. From here, on 12 May 1930, Jean Mermoz took off in the seaplane 'Comte de La Vaulx' and crossed the South Atlantic to Natal in Brazil in about 21 hours - the first air mail across the South Atlantic.",
+        "tip": "A long leg with little to land on - check your fuel before you go."
+      },
+      {
+        "from": "GOSS", "to": "GOOY",
+        "title": "Dakar, end of the line",
+        "story": "The last hop to Dakar, the end of the African line, reached in 1925. From South America the mail went on to Buenos Aires and over the Andes - where Henri Guillaumet crashed in a snowstorm in June 1930 and walked for five days through the mountains to safety. 'What I did, I swear, no animal would have done', he told Saint-Exupéry.",
+        "tip": "Yoff (GOOY) is Dakar's old airport by the sea, at the westernmost tip of Africa."
+      }
+    ]
+  },
+  {
+    "id": "channel-pioneers",
+    "title": "Channel Pioneers",
+    "era": "1909-1927",
+    "region": "France, England",
+    "summary": "Blériot's crossing, the first daily airline and Lindbergh's arrival at Le Bourget.",
+    "intro": "In 1909 nobody had ever flown across the English Channel. Ten years later you could buy a ticket for it. Three short flights, three moments that changed travel between Britain and France for good.",
+    "aircraft": "The smallest and slowest thing you have - Blériot had 25 horsepower.",
+    "cruiseFt": 2500,
+    "legs": [
+      {
+        "from": "LFAC", "to": "EGMD",
+        "title": "Blériot, 25 July 1909",
+        "story": "At dawn on 25 July 1909 Louis Blériot took off from a field at Les Baraques near Calais in his Blériot XI monoplane - 25 horsepower, no compass. About 37 minutes later he crash-landed in a meadow next to Dover Castle, the first man to fly across the Channel in an aeroplane, and won the Daily Mail's £1,000 prize. Dover has no airfield today: fly over the white cliffs and the castle, then down the coast to Lydd.",
+        "tip": "Like Blériot, try it without GPS: head out over the water and find the cliffs.",
+        "points": [ { "name": "Dover Castle (Blériot's landing)", "lat": 51.1295, "lon": 1.3214 } ]
+      },
+      {
+        "from": "EGMD", "to": "EGLL",
+        "title": "Across Kent to Hounslow Heath",
+        "story": "Across Kent to London. In 1919 Hounslow Heath, right next to where Heathrow is today, became London's first customs airport for flights abroad.",
+        "tip": "Yes, Heathrow - X-Plane doesn't mind a little Cessna."
+      },
+      {
+        "from": "EGLL", "to": "LFPB",
+        "title": "London-Paris: 1919 and 1927",
+        "story": "On 25 August 1919 Aircraft Transport and Travel opened the world's first daily scheduled international air service, from Hounslow Heath to Le Bourget, with de Havilland biplanes - about two and a half hours. Eight years later, on the night of 21 May 1927, a crowd of around 150,000 people stormed Le Bourget when Charles Lindbergh landed the 'Spirit of St. Louis' after 33 and a half hours non-stop from New York.",
+        "tip": "Le Bourget is home to the French air and space museum - a fitting end."
+      }
+    ]
+  }
+]

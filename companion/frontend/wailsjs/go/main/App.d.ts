@@ -16,6 +16,8 @@ export function ClearSharedRoute():Promise<void>;
 
 export function CreateSession(arg1:string,arg2:boolean):Promise<void>;
 
+export function DeleteBuddyPassport(arg1:string):Promise<void>;
+
 export function DeleteFlight(arg1:string):Promise<void>;
 
 export function DeleteLanding(arg1:string):Promise<void>;
@@ -34,6 +36,8 @@ export function DisconnectSharedCockpit():Promise<void>;
 
 export function ExportFms(arg1:main.PlannedRoute):Promise<string>;
 
+export function FinishOnboarding():Promise<void>;
+
 export function GenerateTour(arg1:main.TourRequest):Promise<main.Tour>;
 
 export function GetAirportInfo(arg1:string):Promise<main.AirportInfo>;
@@ -48,6 +52,10 @@ export function GetAvailablePluginVersion():Promise<string>;
 
 export function GetDuplicatePluginInstalls():Promise<Array<string>>;
 
+export function GetExplored():Promise<main.Explored>;
+
+export function GetExploredAirports(arg1:string):Promise<Array<any>>;
+
 export function GetInstalledPluginVersion():Promise<string>;
 
 export function GetLandingBoard():Promise<main.LandingBoard>;
@@ -60,7 +68,13 @@ export function GetNavCollapsed():Promise<boolean>;
 
 export function GetNavData():Promise<main.NavData>;
 
+export function GetOnboardingState():Promise<main.OnboardingState>;
+
+export function GetPassport():Promise<main.Passport>;
+
 export function GetPrefs():Promise<main.PluginPrefs>;
+
+export function GetQuizStats():Promise<main.QuizStats>;
 
 export function GetRecentLogLines(arg1:number):Promise<main.LogLinesResult>;
 
@@ -70,9 +84,21 @@ export function GetRouteSights(arg1:main.PlannedRoute):Promise<Array<main.Sight>
 
 export function GetSavedServers():Promise<Array<main.SavedServer>>;
 
+export function GetSightCollection():Promise<main.SightCollection>;
+
+export function GetSimbriefUser():Promise<string>;
+
+export function GetUILanguage():Promise<string>;
+
 export function GetXPlanePath():Promise<string>;
 
+export function GetYearReview(arg1:number):Promise<main.YearReview>;
+
+export function HistoricTour(arg1:string,arg2:number):Promise<main.Tour>;
+
 export function ImportFms():Promise<main.PlannedRoute>;
+
+export function ImportPassportCode(arg1:string):Promise<main.Passport>;
 
 export function ImportTourCode(arg1:string):Promise<main.Tour>;
 
@@ -80,7 +106,11 @@ export function InstallPlugin():Promise<void>;
 
 export function JoinSession(arg1:string,arg2:string,arg3:boolean):Promise<void>;
 
+export function ListBuddyPassports():Promise<Array<main.Passport>>;
+
 export function ListFlights():Promise<Array<main.FlightSummary>>;
+
+export function ListHistoricRoutes():Promise<Array<main.HistoricRoute>>;
 
 export function ListProfiles():Promise<Array<main.ProfileInfo>>;
 
@@ -92,15 +122,25 @@ export function LoadFlight(arg1:string):Promise<main.Flight>;
 
 export function LoadProfile(arg1:string):Promise<main.ProfileData>;
 
+export function LoadSimbrief(arg1:string):Promise<main.SimbriefImport>;
+
 export function NearestAirports(arg1:number,arg2:number):Promise<Array<main.AirportHit>>;
+
+export function NewQuizRound(arg1:string):Promise<main.Quiz>;
+
+export function PassportShareCode():Promise<string>;
 
 export function PlanAutoRoute(arg1:main.AutoRouteRequest):Promise<main.AutoRouteResult>;
 
 export function ReloadCsl():Promise<void>;
 
+export function RunPreflightCheck():Promise<main.PreflightResult>;
+
 export function SaveChecklists(arg1:string,arg2:string):Promise<main.ChecklistFile>;
 
 export function SaveProfile(arg1:string,arg2:Array<main.ProfileEntry>):Promise<main.ProfileData>;
+
+export function SaveQuizResult(arg1:main.QuizResult):Promise<main.QuizStats>;
 
 export function SaveServer(arg1:string,arg2:string):Promise<void>;
 
@@ -108,11 +148,15 @@ export function SaveTour(arg1:main.Tour):Promise<main.Tour>;
 
 export function ScResync():Promise<void>;
 
+export function ScanFlightSights(arg1:string):Promise<main.SightCollection>;
+
 export function SearchAirports(arg1:string):Promise<Array<main.AirportHit>>;
 
 export function SearchDatarefs(arg1:string):Promise<Array<main.DatarefInfo>>;
 
 export function SetApproachCoach(arg1:boolean):Promise<void>;
+
+export function SetCallsign(arg1:string):Promise<main.PluginPrefs>;
 
 export function SetChecklistWatch(arg1:Array<string>):Promise<void>;
 
@@ -122,9 +166,15 @@ export function SetNavCollapsed(arg1:boolean):Promise<void>;
 
 export function SetPrefs(arg1:string,arg2:boolean,arg3:boolean,arg4:boolean,arg5:boolean,arg6:boolean):Promise<main.PluginPrefs>;
 
+export function SetUILanguage(arg1:string):Promise<void>;
+
+export function SetXPlanePath(arg1:string):Promise<main.ChooseXPlaneResult>;
+
 export function ShareChecklistState(arg1:string):Promise<void>;
 
 export function ShareRoute(arg1:main.PlannedRoute):Promise<void>;
+
+export function SimbriefPlanForFlight(arg1:string):Promise<main.SimbriefPlan>;
 
 export function StartLearn():Promise<void>;
 

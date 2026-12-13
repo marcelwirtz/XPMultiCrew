@@ -1,5 +1,7 @@
 import {
   ApplyUpdate,
+  GetUILanguage,
+  SetUILanguage,
   CheckForUpdate,
   ChooseXPlanePath,
   ClaimOwnership,
@@ -138,6 +140,10 @@ function showPage(page) {
   if (page === 'debrief') openDebriefPage();
   if (page === 'tours') import('./tours.js').then((m) => m.showTours()).catch((e) => pageLoadFailed('tours', e));
   if (page === 'logbook') import('./logbook.js').then((m) => m.showLogbook()).catch((e) => pageLoadFailed('logbook', e));
+  if (page === 'check') import('./check.js').then((m) => m.runCheck()).catch((e) => pageLoadFailed('check', e));
+  if (page === 'explored') import('./explored.js').then((m) => m.showExplored()).catch((e) => pageLoadFailed('explored', e));
+  if (page === 'passport') import('./passport.js').then((m) => m.showPassport()).catch((e) => pageLoadFailed('passport', e));
+  if (page === 'quiz') import('./quiz.js').then((m) => m.showQuiz()).catch((e) => pageLoadFailed('quiz', e));
   if (page === 'profiles') refreshProfileList();
   SetLastPage(page).catch(() => {});
 }
@@ -181,11 +187,26 @@ function legacyStoredPage() {
     return null;
   }
 }
+// German interface (i18n.js) - before the first page shows.
+const i18nReady = GetUILanguage()
+  .then((lang) => import('./i18n.js').then((m) => m.startI18n(lang)).then(() => lang))
+  .catch(() => 'en');
+i18nReady.then((lang) => {
+  const sel = document.getElementById('ui-language');
+  sel.value = lang;
+  sel.addEventListener('change', async () => {
+    await SetUILanguage(sel.value).catch((e) => alert(e));
+    window.location.reload();
+  });
+});
+
 GetLastPage()
   .catch(() => '')
   .then((stored) => {
     const page = stored || legacyStoredPage();
     showPage(page && document.getElementById(`page-${page}`) ? page : 'setup');
+    // First start: the setup assistant (onboarding.js).
+    import('./onboarding.js').then((m) => m.maybeStartOnboarding(showPage)).catch(() => {});
   });
 
 let role = 'MASTER';
@@ -730,6 +751,10 @@ function fillCodeFieldIfEmpty(inputId, code) {
 // polling loop needed here, and the event is push-based so status updates
 // show up immediately rather than up to 2s late.
 EventsOn('status', (data) => {
+  const perfEl = document.getElementById('diagnostics-perf');
+  perfEl.textContent = data.perf
+    ? `Plugin load: ${(data.perf.avgUs / 1000).toFixed(2)} ms per frame, max ${(data.perf.maxUs / 1000).toFixed(1)} ms`
+    : '';
   // Approach Coach: the plugin owns the setting (it's also switchable from
   // X-Plane's menu) - just mirror it; null = no plugin that has one.
   const coach = document.getElementById('pref-approach-coach');
@@ -1321,4 +1346,8 @@ document.getElementById('learn-add-btn').addEventListener('click', () => {
   document.getElementById('learn-list').dataset.signature = ''; // re-mark "already in the profile"
   renderLearn(lastLearn);
   if (added) setProfileStatus(`${added} dataref(s) added - review them and click "Save my profile".`, 'ok');
+});
+
+document.getElementById('onboarding-btn').addEventListener('click', () => {
+  import('./onboarding.js').then((m) => m.openOnboarding()).catch((e) => alert(e));
 });

@@ -34,6 +34,7 @@ export namespace main {
 	    elevationFt: number;
 	    runways: string[];
 	    frequencies: Frequency[];
+	    country?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new AirportDetail(source);
@@ -44,6 +45,7 @@ export namespace main {
 	        this.elevationFt = source["elevationFt"];
 	        this.runways = source["runways"];
 	        this.frequencies = this.convertValues(source["frequencies"], Frequency);
+	        this.country = source["country"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -459,6 +461,28 @@ export namespace main {
 	        this.last = source["last"];
 	    }
 	}
+	export class CheckItem {
+	    id: string;
+	    status: string;
+	    title: string;
+	    detail: string;
+	    fix?: string;
+	    action?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new CheckItem(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.status = source["status"];
+	        this.title = source["title"];
+	        this.detail = source["detail"];
+	        this.fix = source["fix"];
+	        this.action = source["action"];
+	    }
+	}
 	export class ChecklistCondition {
 	    key: string;
 	    op: string;
@@ -593,6 +617,44 @@ export namespace main {
 	        this.warning = source["warning"];
 	    }
 	}
+	export class CollectedSight {
+	    id: string;
+	    name: string;
+	    kind: string;
+	    lat: number;
+	    lon: number;
+	    links: number;
+	    alongNm: number;
+	    offNm: number;
+	    wiki?: string;
+	    image?: string;
+	    seen: number;
+	    flightId: string;
+	    route: string;
+	    times: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new CollectedSight(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	        this.kind = source["kind"];
+	        this.lat = source["lat"];
+	        this.lon = source["lon"];
+	        this.links = source["links"];
+	        this.alongNm = source["alongNm"];
+	        this.offNm = source["offNm"];
+	        this.wiki = source["wiki"];
+	        this.image = source["image"];
+	        this.seen = source["seen"];
+	        this.flightId = source["flightId"];
+	        this.route = source["route"];
+	        this.times = source["times"];
+	    }
+	}
 	export class DatarefInfo {
 	    kind: string;
 	    name: string;
@@ -709,6 +771,71 @@ export namespace main {
 	        this.seed = source["seed"];
 	    }
 	}
+	export class ExploredCountry {
+	    iso3: string;
+	    iso2: string;
+	    name: string;
+	    total: number;
+	    visited: number;
+	    overflown: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new ExploredCountry(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.iso3 = source["iso3"];
+	        this.iso2 = source["iso2"];
+	        this.name = source["name"];
+	        this.total = source["total"];
+	        this.visited = source["visited"];
+	        this.overflown = source["overflown"];
+	    }
+	}
+	export class Explored {
+	    flights: number;
+	    areaKm2: number;
+	    visited: number;
+	    overflown: number;
+	    countries: ExploredCountry[];
+	    tracks: number[][][];
+	    radiusNm: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new Explored(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.flights = source["flights"];
+	        this.areaKm2 = source["areaKm2"];
+	        this.visited = source["visited"];
+	        this.overflown = source["overflown"];
+	        this.countries = this.convertValues(source["countries"], ExploredCountry);
+	        this.tracks = source["tracks"];
+	        this.radiusNm = source["radiusNm"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
 	export class Landing {
 	    key: string;
 	    own: boolean;
@@ -915,6 +1042,115 @@ export namespace main {
 	    }
 	}
 	
+	export class HistoricPoint {
+	    name: string;
+	    lat: number;
+	    lon: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new HistoricPoint(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.lat = source["lat"];
+	        this.lon = source["lon"];
+	    }
+	}
+	export class HistoricLeg {
+	    from: string;
+	    to: string;
+	    title: string;
+	    story: string;
+	    tip: string;
+	    cruiseFt?: number;
+	    points?: HistoricPoint[];
+	
+	    static createFrom(source: any = {}) {
+	        return new HistoricLeg(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.from = source["from"];
+	        this.to = source["to"];
+	        this.title = source["title"];
+	        this.story = source["story"];
+	        this.tip = source["tip"];
+	        this.cruiseFt = source["cruiseFt"];
+	        this.points = this.convertValues(source["points"], HistoricPoint);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	export class HistoricRoute {
+	    id: string;
+	    title: string;
+	    era: string;
+	    region: string;
+	    summary: string;
+	    intro: string;
+	    aircraft: string;
+	    cruiseFt: number;
+	    legs: HistoricLeg[];
+	    totalNm: number;
+	    missing?: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new HistoricRoute(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.title = source["title"];
+	        this.era = source["era"];
+	        this.region = source["region"];
+	        this.summary = source["summary"];
+	        this.intro = source["intro"];
+	        this.aircraft = source["aircraft"];
+	        this.cruiseFt = source["cruiseFt"];
+	        this.legs = this.convertValues(source["legs"], HistoricLeg);
+	        this.totalNm = source["totalNm"];
+	        this.missing = source["missing"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	
 	export class LandingBoard {
 	    session: Landing[];
@@ -1154,6 +1390,174 @@ export namespace main {
 		}
 	}
 	
+	export class SavedServer {
+	    label: string;
+	    hostPort: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new SavedServer(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.label = source["label"];
+	        this.hostPort = source["hostPort"];
+	    }
+	}
+	export class OnboardingState {
+	    needed: boolean;
+	    xplanePath: string;
+	    found: string[];
+	    installed: string;
+	    newer: boolean;
+	    available: string;
+	    callsign: string;
+	    servers: SavedServer[];
+	    running: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new OnboardingState(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.needed = source["needed"];
+	        this.xplanePath = source["xplanePath"];
+	        this.found = source["found"];
+	        this.installed = source["installed"];
+	        this.newer = source["newer"];
+	        this.available = source["available"];
+	        this.callsign = source["callsign"];
+	        this.servers = this.convertValues(source["servers"], SavedServer);
+	        this.running = source["running"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	export class PassportBadge {
+	    id: string;
+	    icon: string;
+	    title: string;
+	    desc: string;
+	    unit: string;
+	    tiers: number[];
+	    lower: boolean;
+	    value: number;
+	    level: number;
+	    achieved?: number;
+	    flightId?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new PassportBadge(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.icon = source["icon"];
+	        this.title = source["title"];
+	        this.desc = source["desc"];
+	        this.unit = source["unit"];
+	        this.tiers = source["tiers"];
+	        this.lower = source["lower"];
+	        this.value = source["value"];
+	        this.level = source["level"];
+	        this.achieved = source["achieved"];
+	        this.flightId = source["flightId"];
+	    }
+	}
+	export class PassportStamp {
+	    iso3: string;
+	    iso2: string;
+	    name: string;
+	    continent: string;
+	    first: number;
+	    airport: string;
+	    flightId?: string;
+	    airports: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new PassportStamp(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.iso3 = source["iso3"];
+	        this.iso2 = source["iso2"];
+	        this.name = source["name"];
+	        this.continent = source["continent"];
+	        this.first = source["first"];
+	        this.airport = source["airport"];
+	        this.flightId = source["flightId"];
+	        this.airports = source["airports"];
+	    }
+	}
+	export class Passport {
+	    callsign: string;
+	    since: number;
+	    updated: number;
+	    flights: number;
+	    hours: number;
+	    stamps: PassportStamp[];
+	    continents: string[];
+	    badges: PassportBadge[];
+	    score: number;
+	    maxScore: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new Passport(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.callsign = source["callsign"];
+	        this.since = source["since"];
+	        this.updated = source["updated"];
+	        this.flights = source["flights"];
+	        this.hours = source["hours"];
+	        this.stamps = this.convertValues(source["stamps"], PassportStamp);
+	        this.continents = source["continents"];
+	        this.badges = this.convertValues(source["badges"], PassportBadge);
+	        this.score = source["score"];
+	        this.maxScore = source["maxScore"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
 	
 	
 	export class PlannedRoute {
@@ -1213,6 +1617,40 @@ export namespace main {
 	        this.directP2P = source["directP2P"];
 	        this.debugLog = source["debugLog"];
 	    }
+	}
+	export class PreflightResult {
+	    at: number;
+	    overall: string;
+	    items: CheckItem[];
+	
+	    static createFrom(source: any = {}) {
+	        return new PreflightResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.at = source["at"];
+	        this.overall = source["overall"];
+	        this.items = this.convertValues(source["items"], CheckItem);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class ProfileEntry {
 	    kind: string;
@@ -1288,6 +1726,121 @@ export namespace main {
 	        this.hasUser = source["hasUser"];
 	        this.hasBundled = source["hasBundled"];
 	    }
+	}
+	export class QuizQuestion {
+	    kind: string;
+	    prompt: string;
+	    detail: string;
+	    diagram: number[][];
+	    options: string[];
+	    answer: number;
+	    explain: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new QuizQuestion(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.kind = source["kind"];
+	        this.prompt = source["prompt"];
+	        this.detail = source["detail"];
+	        this.diagram = source["diagram"];
+	        this.options = source["options"];
+	        this.answer = source["answer"];
+	        this.explain = source["explain"];
+	    }
+	}
+	export class Quiz {
+	    code: string;
+	    questions: QuizQuestion[];
+	
+	    static createFrom(source: any = {}) {
+	        return new Quiz(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.code = source["code"];
+	        this.questions = this.convertValues(source["questions"], QuizQuestion);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	export class QuizResult {
+	    code: string;
+	    points: number;
+	    correct: number;
+	    total: number;
+	    at: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new QuizResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.code = source["code"];
+	        this.points = source["points"];
+	        this.correct = source["correct"];
+	        this.total = source["total"];
+	        this.at = source["at"];
+	    }
+	}
+	export class QuizStats {
+	    rounds: number;
+	    best?: QuizResult;
+	    recent: QuizResult[];
+	    correct: number;
+	    asked: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new QuizStats(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.rounds = source["rounds"];
+	        this.best = this.convertValues(source["best"], QuizResult);
+	        this.recent = this.convertValues(source["recent"], QuizResult);
+	        this.correct = source["correct"];
+	        this.asked = source["asked"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class RunwayWind {
 	    airport: string;
@@ -1457,20 +2010,7 @@ export namespace main {
 		}
 	}
 	
-	export class SavedServer {
-	    label: string;
-	    hostPort: string;
 	
-	    static createFrom(source: any = {}) {
-	        return new SavedServer(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.label = source["label"];
-	        this.hostPort = source["hostPort"];
-	    }
-	}
 	export class Sight {
 	    id: string;
 	    name: string;
@@ -1499,6 +2039,121 @@ export namespace main {
 	        this.wiki = source["wiki"];
 	    }
 	}
+	export class SightCollection {
+	    sights: CollectedSight[];
+	    kinds: Record<string, number>;
+	    pending: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new SightCollection(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.sights = this.convertValues(source["sights"], CollectedSight);
+	        this.kinds = source["kinds"];
+	        this.pending = source["pending"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class SimbriefPlan {
+	    generated: number;
+	    origin: string;
+	    destination: string;
+	    alternate?: string;
+	    callsign?: string;
+	    aircraft?: string;
+	    route?: string;
+	    cruiseFt: number;
+	    distanceNm: number;
+	    fixes: RouteWaypoint[];
+	
+	    static createFrom(source: any = {}) {
+	        return new SimbriefPlan(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.generated = source["generated"];
+	        this.origin = source["origin"];
+	        this.destination = source["destination"];
+	        this.alternate = source["alternate"];
+	        this.callsign = source["callsign"];
+	        this.aircraft = source["aircraft"];
+	        this.route = source["route"];
+	        this.cruiseFt = source["cruiseFt"];
+	        this.distanceNm = source["distanceNm"];
+	        this.fixes = this.convertValues(source["fixes"], RouteWaypoint);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class SimbriefImport {
+	    plan: SimbriefPlan;
+	    route: PlannedRoute;
+	
+	    static createFrom(source: any = {}) {
+	        return new SimbriefImport(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.plan = this.convertValues(source["plan"], SimbriefPlan);
+	        this.route = this.convertValues(source["route"], PlannedRoute);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
 	
 	export class TourStatus {
 	    done: number;
@@ -1551,6 +2206,11 @@ export namespace main {
 	    tags: string[];
 	    note: string;
 	    manualDone: boolean;
+	    title?: string;
+	    story?: string;
+	    tip?: string;
+	    cruiseFt?: number;
+	    points?: HistoricPoint[];
 	    done: boolean;
 	    flightId?: string;
 	    doneAt?: number;
@@ -1571,10 +2231,33 @@ export namespace main {
 	        this.tags = source["tags"];
 	        this.note = source["note"];
 	        this.manualDone = source["manualDone"];
+	        this.title = source["title"];
+	        this.story = source["story"];
+	        this.tip = source["tip"];
+	        this.cruiseFt = source["cruiseFt"];
+	        this.points = this.convertValues(source["points"], HistoricPoint);
 	        this.done = source["done"];
 	        this.flightId = source["flightId"];
 	        this.doneAt = source["doneAt"];
 	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class Tour {
 	    id: string;
@@ -1593,6 +2276,10 @@ export namespace main {
 	    legs: TourLeg[];
 	    style: TourStyle;
 	    notes?: string[];
+	    historic?: string;
+	    intro?: string;
+	    era?: string;
+	    aircraft?: string;
 	    progress?: TourStatus;
 	
 	    static createFrom(source: any = {}) {
@@ -1617,6 +2304,10 @@ export namespace main {
 	        this.legs = this.convertValues(source["legs"], TourLeg);
 	        this.style = this.convertValues(source["style"], TourStyle);
 	        this.notes = source["notes"];
+	        this.historic = source["historic"];
+	        this.intro = source["intro"];
+	        this.era = source["era"];
+	        this.aircraft = source["aircraft"];
 	        this.progress = this.convertValues(source["progress"], TourStatus);
 	    }
 	
@@ -1706,6 +2397,137 @@ export namespace main {
 	    }
 	}
 	
+	
+	export class YearAircraft {
+	    icao: string;
+	    flights: number;
+	    hours: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new YearAircraft(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.icao = source["icao"];
+	        this.flights = source["flights"];
+	        this.hours = source["hours"];
+	    }
+	}
+	export class YearBuddy {
+	    callsign: string;
+	    flights: number;
+	    hours: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new YearBuddy(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.callsign = source["callsign"];
+	        this.flights = source["flights"];
+	        this.hours = source["hours"];
+	    }
+	}
+	export class YearRecord {
+	    value: number;
+	    route: string;
+	    date: number;
+	    flightId: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new YearRecord(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.value = source["value"];
+	        this.route = source["route"];
+	        this.date = source["date"];
+	        this.flightId = source["flightId"];
+	    }
+	}
+	export class YearReview {
+	    year: number;
+	    years: number[];
+	    flights: number;
+	    hours: number;
+	    distanceNm: number;
+	    landings: number;
+	    nightLandings: number;
+	    butters: number;
+	    airports: number;
+	    newAirports: number;
+	    favAirport: string;
+	    favVisits: number;
+	    countries: PassportStamp[];
+	    newCountries: number;
+	    monthHours: number[];
+	    busiestMonth: number;
+	    aircraft: YearAircraft[];
+	    buddies: YearBuddy[];
+	    togetherHours: number;
+	    longest?: YearRecord;
+	    highest?: YearRecord;
+	    bestLanding?: YearRecord;
+	    first: number;
+	    last: number;
+	    tracks: number[][][];
+	    badgesUp: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new YearReview(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.year = source["year"];
+	        this.years = source["years"];
+	        this.flights = source["flights"];
+	        this.hours = source["hours"];
+	        this.distanceNm = source["distanceNm"];
+	        this.landings = source["landings"];
+	        this.nightLandings = source["nightLandings"];
+	        this.butters = source["butters"];
+	        this.airports = source["airports"];
+	        this.newAirports = source["newAirports"];
+	        this.favAirport = source["favAirport"];
+	        this.favVisits = source["favVisits"];
+	        this.countries = this.convertValues(source["countries"], PassportStamp);
+	        this.newCountries = source["newCountries"];
+	        this.monthHours = source["monthHours"];
+	        this.busiestMonth = source["busiestMonth"];
+	        this.aircraft = this.convertValues(source["aircraft"], YearAircraft);
+	        this.buddies = this.convertValues(source["buddies"], YearBuddy);
+	        this.togetherHours = source["togetherHours"];
+	        this.longest = this.convertValues(source["longest"], YearRecord);
+	        this.highest = this.convertValues(source["highest"], YearRecord);
+	        this.bestLanding = this.convertValues(source["bestLanding"], YearRecord);
+	        this.first = source["first"];
+	        this.last = source["last"];
+	        this.tracks = source["tracks"];
+	        this.badgesUp = source["badgesUp"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 
 }
 

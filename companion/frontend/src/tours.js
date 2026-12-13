@@ -8,7 +8,7 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 
-import { DeleteTour, GenerateTour, ImportTourCode, ListTours, SaveTour, TourLegSights, TourShareCode } from '../wailsjs/go/main/App';
+import { DeleteTour, GenerateTour, HistoricTour, ImportTourCode, ListHistoricRoutes, ListTours, SaveTour, TourLegSights, TourShareCode } from '../wailsjs/go/main/App';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -17,6 +17,7 @@ const kStyle = 'https://tiles.openfreemap.org/styles/dark';
 const kDone = '#3ccf6e';
 const kNext = '#f5d142';
 const kLater = '#8b93a1';
+const kHistoric = '#d4a24c';
 
 let map = null;
 let mapReady = false;
@@ -84,8 +85,54 @@ async function refresh(selectId) {
 function showForm(on) {
   $('tours-form').style.display = on ? '' : 'none';
   if (on) {
+    $('tours-historic').style.display = 'none';
     $('tour-detail').style.display = 'none';
     setMessage('');
+  }
+}
+
+// --- Historic routes (companion/historic_routes.go) ------------------------------
+
+let historicRoutes = [];
+
+async function showHistoric() {
+  showForm(false);
+  $('tour-detail').style.display = 'none';
+  $('tours-historic').style.display = '';
+  setMessage('');
+  if (!historicRoutes.length) {
+    $('th-list').innerHTML = '<div class="hint loading">Loading the routes...</div>';
+    try {
+      historicRoutes = (await ListHistoricRoutes()) || [];
+    } catch (e) {
+      $('th-list').innerHTML = '';
+      setMessage(String(e), true);
+      return;
+    }
+  }
+  const tas = parseInt($('th-tas').value, 10) || 100;
+  $('th-list').innerHTML = historicRoutes.map((r) => {
+    const missing = r.missing && r.missing.length;
+    const hours = r.totalNm / tas;
+    return `<div class="historic-card${missing ? ' off' : ''}" data-id="${esc(r.id)}">
+      <div class="t">${esc(r.title)}</div>
+      <div class="m">${esc(r.era)} · ${esc(r.region)} · ${r.legs.length} legs · ${Math.round(r.totalNm)} NM · ~${Math.round(hours)} h at ${tas} kt</div>
+      <div class="s">${esc(r.summary)}</div>
+      ${missing ? `<div class="w">Your X-Plane lacks ${r.missing.map(esc).join(', ')}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+async function pickHistoric(id) {
+  const r = historicRoutes.find((x) => x.id === id);
+  if (!r || (r.missing && r.missing.length)) return;
+  setMessage(`Preparing "${r.title}"...`, false, true);
+  try {
+    const t = await HistoricTour(id, parseInt($('th-tas').value, 10) || 100);
+    setMessage('');
+    showTour(t);
+  } catch (e) {
+    setMessage(String(e), true);
   }
 }
 
@@ -143,6 +190,7 @@ function renderMap() {
     lines.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [prev, here] }, properties: { color: legColor(t, i) } });
     if (l.to !== t.from) points.push({ type: 'Feature', geometry: { type: 'Point', coordinates: here }, properties: { label: `${i + 1} ${l.to}`, color: legColor(t, i) } });
     prev = here;
+    (l.points || []).forEach((pt) => points.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [pt.lon, pt.lat] }, properties: { label: `★ ${pt.name}`, color: kHistoric } }));
   });
   map.getSource('tour-legs').setData({ type: 'FeatureCollection', features: lines });
   map.getSource('tour-stops').setData({ type: 'FeatureCollection', features: points });
@@ -182,12 +230,18 @@ function initMap() {
 function showTour(t) {
   current = t;
   showForm(false);
+  $('tours-historic').style.display = 'none';
   $('tour-detail').style.display = '';
   $('td-name').value = t.name;
   const saved = !!t.id;
+  const historic = !!t.historic;
   $('td-actions').innerHTML = saved
     ? '<button id="td-share" class="secondary" type="button" title="Copy a code your buddy can import">Copy share code</button> <button id="td-delete" class="secondary" type="button">Delete</button>'
-    : '<button id="td-save" type="button">Save tour</button> <button id="td-other" class="secondary" type="button">Other suggestion</button> <button id="td-discard" class="secondary" type="button">Discard</button>';
+    : `<button id="td-save" type="button">Save tour</button> ${historic ? '' : '<button id="td-other" class="secondary" type="button">Other suggestion</button> '}<button id="td-discard" class="secondary" type="button">Discard</button>`;
+  $('td-intro').style.display = t.intro ? '' : 'none';
+  $('td-intro').innerHTML = t.intro
+    ? `<div class="era">📜 ${esc(t.era)}</div>${esc(t.intro)}${t.aircraft ? `<div class="ac">Aircraft: ${esc(t.aircraft)}</div>` : ''}`
+    : '';
   const { p, pct } = progressOf(t);
   $('td-bar').style.width = `${pct}%`;
   $('td-progress').textContent = saved
@@ -197,14 +251,15 @@ function showTour(t) {
     const next = saved && p.next === i;
     const status = l.done ? `<span class="st done">✓ flown${l.doneAt ? ` ${new Date(l.doneAt * 1000).toLocaleDateString()}` : ''}</span>`
       : next ? '<span class="st next">▶ next</span>' : '<span class="st"></span>';
-    const tags = l.tags.length ? `<div class="tags">${l.tags.map((g) => `<span>${esc(g)}</span>`).join('')}</div>` : '';
+    const tags = (l.tags || []).length ? `<div class="tags">${l.tags.map((g) => `<span>${esc(g)}</span>`).join('')}</div>` : '';
     const acts = [`<button data-act="plan" data-i="${i}" type="button">Plan this leg</button>`];
     if (l.flightId) acts.push(`<button class="secondary" data-act="debrief" data-i="${i}" type="button">Debrief</button>`);
-    if (!l.done || !saved) acts.push(`<button class="secondary" data-act="reroll" data-i="${i}" type="button" title="New stops from here on">Re-roll from here</button>`);
+    if (!historic && (!l.done || !saved)) acts.push(`<button class="secondary" data-act="reroll" data-i="${i}" type="button" title="New stops from here on">Re-roll from here</button>`);
     if (saved && !l.flightId) acts.push(`<label class="checkbox-row" style="margin:0"><input type="checkbox" data-act="manual" data-i="${i}" ${l.manualDone ? 'checked' : ''}><span>flown</span></label>`);
     return `<div class="tour-leg">
       <div class="top"><span class="n">${i + 1}</span><span class="r">${esc(l.from)} → ${esc(l.to)}</span><span class="meta">${esc(l.toName)} · ${Math.round(l.distanceNm)} NM · ~${minutes(l.flightMin)} h</span>${status}</div>
       ${tags}
+      ${l.story ? `<details class="story"${next || (!saved && i === 0) ? ' open' : ''}><summary>${esc(l.title)}</summary><p>${esc(l.story)}</p><p class="tip">✈ ${esc(l.tip)}${l.cruiseFt ? ` (planned at ${l.cruiseFt} ft)` : ''}</p></details>` : ''}
       <div class="leg-sights${legSightsLoading.has(`${l.from}>${l.to}`) ? ' loading' : ''}" data-leg="${esc(l.from)}>${esc(l.to)}">${legSightsHtml(l)}</div>
       <div class="acts">${acts.join('')}</div>
       ${saved ? `<textarea data-i="${i}" placeholder="Travel journal: how was it?">${esc(l.note)}</textarea>` : ''}
@@ -286,7 +341,7 @@ function planLeg(i) {
   const t = current;
   const l = t.legs[i];
   window.dispatchEvent(new CustomEvent('xpmc-plan-leg', {
-    detail: { from: l.from, to: l.to, tasKt: t.tasKt, cruiseFt: t.style.cruiseFt || 3500, avoidControlled: t.style.avoidControlled, radioNav: t.style.radioNav, name: `${t.name} ${i + 1}/${t.legs.length}` },
+    detail: { from: l.from, to: l.to, tasKt: t.tasKt, cruiseFt: l.cruiseFt || t.style.cruiseFt || 3500, avoidControlled: t.style.avoidControlled, radioNav: t.style.radioNav, name: `${t.name} ${i + 1}/${t.legs.length}` },
   }));
 }
 
@@ -303,6 +358,16 @@ $('tours-new').addEventListener('click', () => {
   syncModeFields();
 });
 $('tf-mode').addEventListener('change', syncModeFields);
+$('tours-historic-btn').addEventListener('click', showHistoric);
+$('th-cancel').addEventListener('click', () => {
+  $('tours-historic').style.display = 'none';
+  if (current) showTour(current);
+});
+$('th-tas').addEventListener('change', showHistoric);
+$('th-list').addEventListener('click', (e) => {
+  const card = e.target.closest('.historic-card');
+  if (card) pickHistoric(card.dataset.id);
+});
 $('tf-cancel').addEventListener('click', () => {
   showForm(false);
   if (current) showTour(current);

@@ -8,7 +8,7 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 
-import { DeleteFlight, ListFlights, LoadFlight } from '../wailsjs/go/main/App';
+import { DeleteFlight, ListFlights, LoadFlight, SimbriefPlanForFlight } from '../wailsjs/go/main/App';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -31,6 +31,8 @@ let mapReady = false;
 let mapFailed = false;
 let flights = [];
 let flight = null;
+let plan = null; // the SimBrief plan this flight was flown with (simbrief.go), or null
+const kPlanColor = '#f5d142';
 let cursorT = 0;
 let playing = false;
 let lastFrame = 0;
@@ -162,6 +164,12 @@ function initMap() {
   map.on('load', () => {
     map.addImage('plane-own', makePlaneImage(kOwnColor));
     kPeerColors.concat(kOtherColor).forEach((c, i) => map.addImage(`plane-peer-${i}`, makePlaneImage(c)));
+    map.addSource('db-plan', { type: 'geojson', data: emptyFc() });
+    map.addLayer({
+      id: 'db-plan', type: 'line', source: 'db-plan',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': kPlanColor, 'line-width': 2, 'line-dasharray': [2, 2], 'line-opacity': 0.85 },
+    });
     map.addSource('db-tracks', { type: 'geojson', data: emptyFc() });
     map.addSource('db-events', { type: 'geojson', data: emptyFc() });
     map.addSource('db-planes', { type: 'geojson', data: emptyFc() });
@@ -210,6 +218,10 @@ function drawFlightOnMap(fit) {
     geometry: { type: 'LineString', coordinates: flight.track.map((s) => [s[LON], s[LAT]]) },
   });
   map.getSource('db-tracks').setData({ type: 'FeatureCollection', features });
+  map.getSource('db-plan').setData(plan && plan.fixes && plan.fixes.length >= 2 ? {
+    type: 'FeatureCollection',
+    features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: plan.fixes.map((w) => [w.lon, w.lat]) } }],
+  } : emptyFc());
   map.getSource('db-events').setData({
     type: 'FeatureCollection',
     features: flight.events
@@ -248,13 +260,18 @@ function drawCursorOnMap() {
 
 function renderLegend() {
   const el = $('debrief-legend');
+  const planItem = plan ? `<span><i style="background:${kPlanColor}"></i>SimBrief plan${plan.callsign ? ` ${escapeHtml(plan.callsign)}` : ''} (dashed)</span>` : '';
+  if (flight && !flight.peers.length && plan) {
+    el.innerHTML = `<span><i style="background:${kOwnColor}"></i>${escapeHtml(flight.callsign ? `${flight.callsign} (you)` : 'You')}</span>${planItem}`;
+    return;
+  }
   if (!flight || !flight.peers.length) {
     el.innerHTML = '';
     return;
   }
   const item = (color, name) => `<span><i style="background:${color}"></i>${escapeHtml(name)}</span>`;
   el.innerHTML = item(kOwnColor, flight.callsign ? `${flight.callsign} (you)` : 'You') +
-    flight.peers.map((p, i) => item(peerColor(i), p.callsign || p.icao || `#${p.id}`)).join('');
+    flight.peers.map((p, i) => item(peerColor(i), p.callsign || p.icao || `#${p.id}`)).join('') + planItem;
 }
 
 // --- Profile charts -------------------------------------------------------------
@@ -508,6 +525,7 @@ async function openFlight(id, keepCursor = false) {
     setMessage('Flights are recorded automatically - from pushback to parking. Take off and they show up here.');
     if (mapReady) {
       map.getSource('db-tracks').setData(emptyFc());
+      map.getSource('db-plan').setData(emptyFc());
       map.getSource('db-events').setData(emptyFc());
       map.getSource('db-planes').setData(emptyFc());
     }
@@ -520,6 +538,14 @@ async function openFlight(id, keepCursor = false) {
     flight.peers = flight.peers || [];
     flight.landings = flight.landings || [];
     flight.track = flight.track || [];
+    if (!previous) plan = null;
+    if (id !== 'current' && !previous) {
+      try {
+        plan = await SimbriefPlanForFlight(id);
+      } catch (e) {
+        plan = null;
+      }
+    }
     if (!mapFailed) setMessage('');
     const summary = id === 'current' ? summarizeLocal(flight) : flights.find((s) => s.id === id);
     renderStats(summary);

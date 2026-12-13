@@ -64,6 +64,14 @@ type TourLeg struct {
 	Note       string   `json:"note"`       // travel journal
 	ManualDone bool     `json:"manualDone"` // ticked by hand (flown without the recorder)
 
+	// Historic routes (historic_routes.go): filled in from the bundled
+	// file, not stored or shared.
+	Title    string          `json:"title,omitempty"`
+	Story    string          `json:"story,omitempty"`
+	Tip      string          `json:"tip,omitempty"`
+	CruiseFt int             `json:"cruiseFt,omitempty"` // this leg's own cruise altitude (mountains)
+	Points   []HistoricPoint `json:"points,omitempty"`
+
 	// Filled in when listed (from the logbook), not stored.
 	Done     bool   `json:"done"`
 	FlightID string `json:"flightId,omitempty"`
@@ -87,7 +95,11 @@ type Tour struct {
 	To          string      `json:"to,omitempty"`
 	Legs        []TourLeg   `json:"legs"`
 	Style       TourStyle   `json:"style"`
-	Notes       []string    `json:"notes,omitempty"` // generator remarks, not stored meaningfully
+	Notes       []string    `json:"notes,omitempty"`    // generator remarks, not stored meaningfully
+	Historic    string      `json:"historic,omitempty"` // historic route id (mode "historic")
+	Intro       string      `json:"intro,omitempty"`    // historic: filled in, not stored
+	Era         string      `json:"era,omitempty"`
+	Aircraft    string      `json:"aircraft,omitempty"`
 	Progress    *TourStatus `json:"progress,omitempty"`
 }
 
@@ -367,6 +379,7 @@ func saveTour(t *Tour) error {
 	for i := range stored.Legs {
 		stored.Legs[i].Done, stored.Legs[i].FlightID, stored.Legs[i].DoneAt = false, "", 0
 	}
+	stripHistoric(&stored)
 	raw, err := json.MarshalIndent(stored, "", "  ")
 	if err != nil {
 		return err
@@ -405,6 +418,7 @@ func listTours() ([]Tour, error) {
 			continue
 		}
 		t.ID = id
+		fillHistoric(&t)
 		out = append(out, t)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Created > out[j].Created })
@@ -427,6 +441,7 @@ func deleteTour(id string) error {
 func tourCode(t Tour) (string, error) {
 	share := t
 	share.ID, share.Progress, share.Notes = "", nil, nil
+	share.Intro, share.Era, share.Aircraft = "", "", ""
 	share.Legs = append([]TourLeg{}, t.Legs...)
 	for i := range share.Legs {
 		share.Legs[i] = TourLeg{From: t.Legs[i].From, To: t.Legs[i].To, ToName: t.Legs[i].ToName, Lat: t.Legs[i].Lat, Lon: t.Legs[i].Lon,
@@ -470,5 +485,6 @@ func parseTourCode(code string, now time.Time) (Tour, error) {
 		return Tour{}, errors.New("the tour code doesn't contain a tour")
 	}
 	t.ID, t.Created = "", now.Unix()
+	fillHistoric(&t)
 	return t, nil
 }

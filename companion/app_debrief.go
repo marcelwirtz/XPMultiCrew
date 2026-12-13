@@ -214,3 +214,28 @@ func (a *App) AddFlightEvent(kind, label string) error {
 	a.recMu.Unlock()
 	return nil
 }
+
+// GetYearReview returns the "year in the air" review (yearreview.go) for a
+// year; 0 = the current year, or the last one with flights.
+func (a *App) GetYearReview(year int) (YearReview, error) {
+	flights, err := a.flights.list()
+	if err != nil {
+		return YearReview{}, err
+	}
+	airports := AirportData{}
+	if root := loadConfig().XPlanePath; root != "" {
+		airports, _ = loadAirports(root)
+	}
+	entries := loadLogbookEntries(flights)
+	if year == 0 {
+		year = time.Now().Year()
+		latest := 0
+		for _, e := range entries {
+			latest = max(latest, time.Unix(e.Start, 0).Year())
+		}
+		if latest > 0 && latest < year {
+			year = latest
+		}
+	}
+	return buildYearReview(entries, airports, year, time.Local), nil
+}

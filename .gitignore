@@ -15,3 +15,7 @@ docs/plan.md
 
 # Claude Code session state (not project content)
 .claude/
+
+# Local build outputs
+/companion/companion
+/server/server
