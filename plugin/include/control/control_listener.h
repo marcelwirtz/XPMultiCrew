@@ -44,6 +44,10 @@ constexpr uint16_t kCompanionUdpPort = 49031;  // companion app listens here
 //   SHOW_OVERLAY <seconds> <text> - one line of text on the sim screen (the landing rating)
 //   SET_APPROACH_COACH <0|1>   - Approach Coach on/off (sync/approach_coach.h); the plugin
 //                                saves it itself, so it's also switchable from X-Plane's menu
+//   TAXI_ROUTE <lat,lon[,S];...> - taxi guidance route (guide/taxi_guide.h), ",S" = stop bar there
+//   TAXI_CLEAR                 - remove it
+//   SET_TAXI_GUIDE <0|1>       - show the guidance lights or not (also X-Plane's menu/command;
+//                                the route stays either way)
 //   GET_STATUS
 // ROUTE_SHARE sends a planned route (the companion's own text encoding,
 // passed through untouched, no spaces, at most kMaxRoutePayload bytes) to
@@ -157,6 +161,9 @@ constexpr uint16_t kCompanionUdpPort = 49031;  // companion app listens here
 //     <entry> = <sender_id, 0 = ours>:<id, unix time>:<lat>:<lon>:<heading_true>:<vs_fpm>:<peak_g>:
 //               <groundspeed_kt>:<drift_deg>:<bounces>:<flare_m, -1 = unknown>:<touch_and_go 0|1>:<icao|->:<callsign|->
 //     See sync/touchdown_detector.h - the companion rates them against the runway.
+//   TAXI_GUIDE <on 0|1> <idle|active|done> <along_m> <length_m> (taxi guidance)
+//   ACF_PERF <vso_kt> <weight_kg> <max_weight_kg> <oat_c> (for the companion's runway
+//            distance estimate; empty before the first reading)
 //   SHARED_COCKPIT_AIRCRAFT_MISMATCH <own icao>:<master icao> (empty if matching/unknown)
 //   SIM_READY <0|1>
 //   PLUGIN_VERSION <version>
@@ -224,6 +231,8 @@ public:
         std::function<void(const std::string& payload)> on_route_share; // "" = clear
         std::function<void(double seconds, const std::string& text)> on_show_overlay;
         std::function<void(bool enabled)> on_set_approach_coach;
+        std::function<void(const std::string& payload)> on_taxi_route; // "" = clear
+        std::function<void(bool enabled)> on_set_taxi_guide;
     };
 
     bool Start(const Callbacks& callbacks);
@@ -280,6 +289,9 @@ public:
     void SetLandings(const std::string& encoded);
     void SetApproachCoach(bool enabled);
     void SetApproaches(const std::string& encoded);
+    void SetTaxiGuide(const std::string& encoded);
+    // Stored only, like SetPerf.
+    void SetAcfPerf(const std::string& encoded) { acf_perf_ = encoded; }
 
 private:
     void HandleLine(const std::string& line);
@@ -314,6 +326,8 @@ private:
     std::string landings_;
     bool approach_coach_ = true;
     std::string approaches_;
+    std::string taxi_guide_ = "0 idle 0 0";
+    std::string acf_perf_;
 };
 
 } // namespace flytogether

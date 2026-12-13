@@ -1,5 +1,7 @@
 #include "control/control_listener.h"
 
+#include "guide/taxi_guide.h"
+
 #include <sstream>
 
 namespace flytogether {
@@ -128,6 +130,18 @@ void ControlListener::HandleLine(const std::string& line) {
             seconds <= 60.0) {
             callbacks_.on_show_overlay(seconds, text);
         }
+    } else if (cmd == "TAXI_ROUTE") {
+        std::string payload;
+        ls >> payload;
+        if (callbacks_.on_taxi_route && !payload.empty() && payload.size() <= kMaxTaxiPayload) {
+            callbacks_.on_taxi_route(payload);
+        }
+    } else if (cmd == "TAXI_CLEAR") {
+        if (callbacks_.on_taxi_route) callbacks_.on_taxi_route("");
+    } else if (cmd == "SET_TAXI_GUIDE") {
+        std::string on;
+        ls >> on;
+        if (callbacks_.on_set_taxi_guide && (on == "0" || on == "1")) callbacks_.on_set_taxi_guide(on == "1");
     } else if (cmd == "ROUTE_CLEAR") {
         if (callbacks_.on_route_share) callbacks_.on_route_share("");
     } else if (cmd == "LEARN_START" || cmd == "LEARN_STOP") {
@@ -149,7 +163,8 @@ void ControlListener::SendStatus() {
                              "\nLEARN " + learn_state_ + "\nLEARN_CHANGES " + learn_changes_ +
                              "\nROUTE_SHARED " + shared_route_ + "\nWIND " + wind_ + "\nCHECKLIST_REMOTE " +
                              checklist_remote_ + "\nSC_DESYNC " + sc_desync_ + "\nWATCH_VALUES " + watch_values_ + "\nLANDINGS " + landings_ +
-                             "\nAPPROACH_COACH " + (approach_coach_ ? "1" : "0") + "\nAPPROACHES " + approaches_ + "\n";
+                             "\nAPPROACH_COACH " + (approach_coach_ ? "1" : "0") + "\nAPPROACHES " + approaches_ +
+                             "\nTAXI_GUIDE " + taxi_guide_ + "\nACF_PERF " + acf_perf_ + "\n";
     socket_.SendTo("127.0.0.1", kCompanionUdpPort, msg.data(), msg.size());
 }
 
@@ -294,6 +309,12 @@ void ControlListener::SetLandings(const std::string& encoded) {
 void ControlListener::SetApproachCoach(bool enabled) {
     if (enabled == approach_coach_) return;
     approach_coach_ = enabled;
+    SendStatus();
+}
+
+void ControlListener::SetTaxiGuide(const std::string& encoded) {
+    if (encoded == taxi_guide_) return;
+    taxi_guide_ = encoded;
     SendStatus();
 }
 

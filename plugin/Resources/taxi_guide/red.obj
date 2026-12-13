@@ -1,0 +1,70 @@
+I
+800
+OBJ
+
+# XPMultiCrew taxi guidance ("Follow the Greens") - one stop bar light: a small upright glowing block
+# Placed by the plugin (guide/taxi_guide.h) with the route's direction of
+# travel as heading. Raised a little so it shows from a low cockpit too; the
+# lit texture glows in daylight (GLOBAL_luminance, X-Plane 12) and X-Plane's
+# own named light adds the glow at night.
+TEXTURE red.png
+TEXTURE_LIT red.png
+GLOBAL_luminance 3000
+POINT_COUNTS 20 0 0 30
+
+VT -0.25 0 0.15 0 0 1 0 0
+VT 0.25 0 0.15 0 0 1 1 0
+VT 0.25 0.3 0.15 0 0 1 1 1
+VT -0.25 0.3 0.15 0 0 1 0 1
+VT 0.25 0 -0.15 0 0 -1 0 0
+VT -0.25 0 -0.15 0 0 -1 1 0
+VT -0.25 0.3 -0.15 0 0 -1 1 1
+VT 0.25 0.3 -0.15 0 0 -1 0 1
+VT -0.25 0 -0.15 -1 0 0 0 0
+VT -0.25 0 0.15 -1 0 0 1 0
+VT -0.25 0.3 0.15 -1 0 0 1 1
+VT -0.25 0.3 -0.15 -1 0 0 0 1
+VT 0.25 0 0.15 1 0 0 0 0
+VT 0.25 0 -0.15 1 0 0 1 0
+VT 0.25 0.3 -0.15 1 0 0 1 1
+VT 0.25 0.3 0.15 1 0 0 0 1
+VT -0.25 0.3 0.15 0 1 0 0 0
+VT 0.25 0.3 0.15 0 1 0 1 0
+VT 0.25 0.3 -0.15 0 1 0 1 1
+VT -0.25 0.3 -0.15 0 1 0 0 1
+
+IDX 0
+IDX 1
+IDX 2
+IDX 0
+IDX 2
+IDX 3
+IDX 4
+IDX 5
+IDX 6
+IDX 4
+IDX 6
+IDX 7
+IDX 8
+IDX 9
+IDX 10
+IDX 8
+IDX 10
+IDX 11
+IDX 12
+IDX 13
+IDX 14
+IDX 12
+IDX 14
+IDX 15
+IDX 16
+IDX 17
+IDX 18
+IDX 16
+IDX 18
+IDX 19
+
+ATTR_no_cull
+ATTR_no_shadow
+TRIS 0 30
+LIGHT_NAMED taxi_r 0 0.35 0

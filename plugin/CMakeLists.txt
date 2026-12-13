@@ -93,6 +93,7 @@ add_library(XPMultiCrew SHARED
     src/sync/time_sync.cpp
     src/sync/touchdown_detector.cpp
     src/sync/approach_coach.cpp
+    src/guide/taxi_guide.cpp
     src/net/link_quality.cpp
     src/net/secure_random.cpp
     src/net/session_crypto.cpp

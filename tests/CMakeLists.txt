@@ -346,3 +346,11 @@ add_executable(perf_meter_test perf_meter_test.cpp)
 target_include_directories(perf_meter_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../netcore/include)
 target_compile_features(perf_meter_test PRIVATE cxx_std_17)
 add_test(NAME perf_meter_test COMMAND perf_meter_test)
+
+add_executable(taxi_guide_test
+    taxi_guide_test.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../plugin/src/guide/taxi_guide.cpp
+)
+target_include_directories(taxi_guide_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../plugin/include)
+target_compile_features(taxi_guide_test PRIVATE cxx_std_17)
+add_test(NAME taxi_guide_test COMMAND taxi_guide_test)

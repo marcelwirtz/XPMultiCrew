@@ -32,6 +32,8 @@
 #include "XPLMDefs.h"
 #include "XPLMDisplay.h"
 #include "XPLMGraphics.h"
+#include "XPLMInstance.h"
+#include "XPLMScenery.h"
 #include "XPLMMenus.h"
 #include "XPLMPlugin.h"
 #include "XPLMProcessing.h"
@@ -59,6 +61,7 @@
 #include "shared_cockpit/weather_sync.h"
 #include "sync/time_sync.h"
 #include "sync/approach_coach.h"
+#include "guide/taxi_guide.h"
 #include "sync/touchdown_detector.h"
 
 #include <algorithm>
@@ -1901,17 +1904,22 @@ std::string ApproachCoachPrefsPath() {
     return (sep == std::string::npos ? std::string() : path.substr(0, sep + 1)) + "XPMultiCrew.prf";
 }
 
+bool g_taxi_guide_enabled = true; // taxi guidance lights shown (see the Taxi guidance section)
+
 void LoadApproachCoachPref() {
     std::ifstream file(ApproachCoachPrefsPath());
     std::string key, value;
     while (file >> key >> value) {
         if (key == "approach_coach") g_approach_coach_enabled = value != "0";
+        if (key == "taxi_guide") g_taxi_guide_enabled = value != "0";
     }
 }
 
+// Writes every switch kept in XPMultiCrew.prf.
 void SaveApproachCoachPref() {
     std::ofstream file(ApproachCoachPrefsPath(), std::ios::trunc);
     file << "approach_coach " << (g_approach_coach_enabled ? 1 : 0) << "\n";
+    file << "taxi_guide " << (g_taxi_guide_enabled ? 1 : 0) << "\n";
 }
 
 void SetApproachCoachEnabled(bool enabled) {
@@ -1928,7 +1936,180 @@ void SetApproachCoachEnabled(bool enabled) {
     g_control_listener.SetApproachCoach(enabled);
 }
 
+// --- Taxi guidance, "Follow the Greens" (guide/taxi_guide.h) -----------------
+// The companion sends a planned taxi route (TAXI_ROUTE); we light it with
+// instances of our own light objects (Resources/taxi_guide): green
+// centreline lights ahead of the aircraft up to the next red stop bar.
+// Switchable from X-Plane's Plugins menu, the command
+// xpmulticrew/taxi_guide_toggle (bind it to a key) or the companion; the
+// switch only hides the lights, the route stays. Saved in XPMultiCrew.prf.
+flytogether::TaxiGuide g_taxi_guide;
+XPLMObjectRef g_taxi_green_obj = nullptr;
+XPLMObjectRef g_taxi_red_obj = nullptr;
+bool g_taxi_objects_failed = false;
+XPLMProbeRef g_taxi_probe = nullptr;
+std::unordered_map<size_t, XPLMInstanceRef> g_taxi_green_instances; // light index -> instance
+std::vector<XPLMInstanceRef> g_taxi_bar_instances;
+int g_taxi_bar_shown = -1; // stop index whose bar is placed
+std::string g_taxi_state = "idle";
+int g_taxi_guide_menu_item = -1;
+XPLMCommandRef g_taxi_guide_cmd = nullptr;
+XPLMDataRef g_oat_ref = nullptr; // sim/cockpit2/temperature/outside_air_temp_degc
+
+bool LoadTaxiObjects() {
+    if (g_taxi_green_obj && g_taxi_red_obj) return true;
+    if (g_taxi_objects_failed) return false;
+    const std::string dir = GetPluginResourcesPath() + "/taxi_guide/";
+    g_taxi_green_obj = XPLMLoadObject((dir + "green.obj").c_str());
+    g_taxi_red_obj = XPLMLoadObject((dir + "red.obj").c_str());
+    if (!g_taxi_green_obj || !g_taxi_red_obj) {
+        XPLMDebugString(("XPMultiCrew: taxi guidance objects missing in " + dir + "\n").c_str());
+        g_taxi_objects_failed = true;
+        return false;
+    }
+    return true;
+}
+
+XPLMInstanceRef PlaceTaxiLight(XPLMObjectRef obj, const flytogether::GuideLight& l) {
+    static const char* kNoDatarefs[] = {nullptr};
+    double x = 0, y = 0, z = 0;
+    XPLMWorldToLocal(l.lat, l.lon, 0.0, &x, &y, &z);
+    if (!g_taxi_probe) g_taxi_probe = XPLMCreateProbe(xplm_ProbeY);
+    XPLMProbeInfo_t info{};
+    info.structSize = sizeof(info);
+    if (XPLMProbeTerrainXYZ(g_taxi_probe, static_cast<float>(x), static_cast<float>(y), static_cast<float>(z), &info) ==
+        xplm_ProbeHitTerrain) {
+        y = info.locationY;
+    }
+    XPLMInstanceRef inst = XPLMCreateInstance(obj, kNoDatarefs);
+    if (!inst) return nullptr;
+    XPLMDrawInfo_t d{};
+    d.structSize = sizeof(d);
+    d.x = static_cast<float>(x);
+    d.y = static_cast<float>(y);
+    d.z = static_cast<float>(z);
+    d.heading = static_cast<float>(l.heading_deg);
+    XPLMInstanceSetPosition(inst, &d, nullptr);
+    XPLMInstanceSetAutoShift(inst); // stays put when the sim's local coordinates move
+    return inst;
+}
+
+void ClearTaxiBar() {
+    for (auto inst : g_taxi_bar_instances) XPLMDestroyInstance(inst);
+    g_taxi_bar_instances.clear();
+    g_taxi_bar_shown = -1;
+}
+
+void ClearTaxiLights() {
+    for (auto& kv : g_taxi_green_instances) XPLMDestroyInstance(kv.second);
+    g_taxi_green_instances.clear();
+    ClearTaxiBar();
+}
+
+void PushTaxiGuideStatus(double along_m = 0) {
+    char buf[96];
+    // Along rounded to 10 m: every change is a full status push.
+    std::snprintf(buf, sizeof(buf), "%d %s %.0f %.0f", g_taxi_guide_enabled ? 1 : 0, g_taxi_state.c_str(),
+                  std::round(along_m / 10.0) * 10.0,
+                  g_taxi_guide.LengthM());
+    g_control_listener.SetTaxiGuide(buf);
+}
+
+void SetTaxiRoute(const std::string& payload) {
+    ClearTaxiLights();
+    if (payload.empty()) {
+        g_taxi_guide.Clear();
+        g_taxi_state = "idle";
+    } else if (g_taxi_guide.SetRoute(payload)) {
+        g_taxi_state = "active";
+        char buf[160];
+        std::snprintf(buf, sizeof(buf), "XPMultiCrew: taxi route, %.0f m, %zu lights, %zu stop bar(s)\n",
+                      g_taxi_guide.LengthM(), g_taxi_guide.Lights().size(), g_taxi_guide.Stops().size());
+        XPLMDebugString(buf);
+        if (g_taxi_guide_enabled) ShowOverlay("Taxi guidance: follow the greens", 4.0);
+    } else {
+        XPLMDebugString("XPMultiCrew: invalid taxi route ignored\n");
+        g_taxi_state = "idle";
+    }
+    PushTaxiGuideStatus();
+}
+
+void SetTaxiGuideEnabled(bool enabled) {
+    if (enabled != g_taxi_guide_enabled) {
+        g_taxi_guide_enabled = enabled;
+        SaveApproachCoachPref();
+        XPLMDebugString(enabled ? "XPMultiCrew: taxi guidance on\n" : "XPMultiCrew: taxi guidance off\n");
+        ShowOverlay(enabled ? "Taxi guidance ON" : "Taxi guidance OFF", 3.0);
+    }
+    if (!enabled) ClearTaxiLights();
+    if (g_plugin_menu && g_taxi_guide_menu_item >= 0) {
+        XPLMCheckMenuItem(g_plugin_menu, g_taxi_guide_menu_item, enabled ? xplm_Menu_Checked : xplm_Menu_Unchecked);
+    }
+    PushTaxiGuideStatus();
+}
+
+int TaxiGuideCommandHandler(XPLMCommandRef /*cmd*/, XPLMCommandPhase phase, void* /*refcon*/) {
+    if (phase == xplm_CommandBegin) SetTaxiGuideEnabled(!g_taxi_guide_enabled);
+    return 1;
+}
+
+float TaxiGuideCallback(float elapsed_since_last_call, float /*elapsed_since_last_loop*/, int /*counter*/, void* /*refcon*/) {
+    constexpr float kInterval = 0.2f;
+    if (!g_taxi_guide.Active() || !g_latitude_ref || !g_longitude_ref) return kInterval;
+    const double gs_kt = g_groundspeed_ref ? XPLMGetDataf(g_groundspeed_ref) * 1.94384 : 0.0;
+    const auto v = g_taxi_guide.Update(XPLMGetDatad(g_latitude_ref), XPLMGetDatad(g_longitude_ref), gs_kt,
+                                       std::min<double>(elapsed_since_last_call, 1.0));
+    if (v.finished) {
+        XPLMDebugString("XPMultiCrew: taxi route finished\n");
+        ClearTaxiLights();
+        g_taxi_guide.Clear();
+        g_taxi_state = "done";
+        PushTaxiGuideStatus();
+        return kInterval;
+    }
+    PushTaxiGuideStatus(v.along_m);
+    if (!g_taxi_guide_enabled || !LoadTaxiObjects()) return kInterval;
+
+    // Greens: destroy what left the lit range, create what entered it.
+    for (auto it = g_taxi_green_instances.begin(); it != g_taxi_green_instances.end();) {
+        if (it->first < v.green_begin || it->first >= v.green_end) {
+            XPLMDestroyInstance(it->second);
+            it = g_taxi_green_instances.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    const auto& lights = g_taxi_guide.Lights();
+    for (size_t i = v.green_begin; i < v.green_end && i < lights.size(); i++) {
+        if (g_taxi_green_instances.count(i)) continue;
+        if (auto inst = PlaceTaxiLight(g_taxi_green_obj, lights[i])) g_taxi_green_instances[i] = inst;
+    }
+    // Stop bar.
+    if (v.stop != g_taxi_bar_shown) {
+        ClearTaxiBar();
+        if (v.stop >= 0) {
+            for (const auto& l : g_taxi_guide.Stops()[static_cast<size_t>(v.stop)].bar) {
+                if (auto inst = PlaceTaxiLight(g_taxi_red_obj, l)) g_taxi_bar_instances.push_back(inst);
+            }
+            g_taxi_bar_shown = v.stop;
+        }
+    }
+    return kInterval;
+}
+
+// ACF_PERF for the companion's runway check, once a second (from the
+// LINK_QUALITY/positions tick).
+void PushAcfPerf() {
+    if (!g_vso_ref) return;
+    char buf[96];
+    std::snprintf(buf, sizeof(buf), "%.1f %.0f %.0f %.1f", XPLMGetDataf(g_vso_ref),
+                  g_weight_ref ? XPLMGetDataf(g_weight_ref) : 0.0f, g_max_weight_ref ? XPLMGetDataf(g_max_weight_ref) : 0.0f,
+                  g_oat_ref ? XPLMGetDataf(g_oat_ref) : 15.0f);
+    g_control_listener.SetAcfPerf(buf);
+}
+
 void PluginMenuHandler(void* /*menuRef*/, void* itemRef) {
+    if (itemRef == &g_taxi_guide_enabled) SetTaxiGuideEnabled(!g_taxi_guide_enabled);
     if (itemRef == &g_approach_coach_enabled) SetApproachCoachEnabled(!g_approach_coach_enabled);
 }
 
@@ -3271,6 +3452,7 @@ void MaybePushLinkQuality(double now) {
             peer_pos += buf;
         });
     g_control_listener.SetPositions(self_buf, peer_pos);
+    PushAcfPerf();
     PushWatchValues();
 
     if (g_wind_alt_ref && g_wind_speed_ref && g_wind_dir_ref) {
@@ -3489,9 +3671,17 @@ PLUGIN_API int XPluginStart(char* outName, char* outSig, char* outDesc) {
         XPLMCheckMenuItem(g_plugin_menu, g_approach_coach_menu_item,
                           g_approach_coach_enabled ? xplm_Menu_Checked : xplm_Menu_Unchecked);
     }
+    if (g_plugin_menu) {
+        g_taxi_guide_menu_item = XPLMAppendMenuItem(g_plugin_menu, "Follow the Greens (taxi guidance)", &g_taxi_guide_enabled, 0);
+        XPLMCheckMenuItem(g_plugin_menu, g_taxi_guide_menu_item,
+                          g_taxi_guide_enabled ? xplm_Menu_Checked : xplm_Menu_Unchecked);
+    }
     g_approach_coach_cmd = XPLMCreateCommand("xpmulticrew/approach_coach_toggle", "XPMultiCrew: Approach Coach on/off");
+    g_taxi_guide_cmd = XPLMCreateCommand("xpmulticrew/taxi_guide_toggle", "XPMultiCrew: taxi guidance (Follow the Greens) on/off");
+    g_oat_ref = XPLMFindDataRef("sim/cockpit2/temperature/outside_air_temp_degc");
     g_reload_plugins_cmd = XPLMCreateCommand("xpmulticrew/dev/reload_plugins", "XPMultiCrew (developer): reload all plugins");
     g_control_listener.SetApproachCoach(g_approach_coach_enabled);
+    PushTaxiGuideStatus();
     RefreshOwnIcaoType(); // best-effort now; XPLM_MSG_PLANE_LOADED refreshes it properly - see its comment
 
     std::random_device rd;
@@ -3509,6 +3699,7 @@ PLUGIN_API void XPluginStop() {
         XPLMDestroyMenu(g_plugin_menu);
         g_plugin_menu = nullptr;
         g_approach_coach_menu_item = -1;
+        g_taxi_guide_menu_item = -1;
     }
     g_latitude_ref = nullptr;
     g_longitude_ref = nullptr;
@@ -3606,6 +3797,8 @@ PLUGIN_API int XPluginEnable() {
     };
     control_callbacks.on_show_overlay = [](double seconds, const std::string& text) { ShowOverlay(text, seconds); };
     control_callbacks.on_set_approach_coach = [](bool enabled) { SetApproachCoachEnabled(enabled); };
+    control_callbacks.on_taxi_route = [](const std::string& payload) { SetTaxiRoute(payload); };
+    control_callbacks.on_set_taxi_guide = [](bool enabled) { SetTaxiGuideEnabled(enabled); };
     control_callbacks.on_learn = [](bool start) {
         if (start) {
             StartLearning();
@@ -3648,6 +3841,10 @@ PLUGIN_API int XPluginEnable() {
     if (g_approach_coach_cmd) {
         XPLMRegisterCommandHandler(g_approach_coach_cmd, ApproachCoachCommandHandler, 1, nullptr);
     }
+    if (g_taxi_guide_cmd) {
+        XPLMRegisterCommandHandler(g_taxi_guide_cmd, TaxiGuideCommandHandler, 1, nullptr);
+    }
+    XPLMRegisterFlightLoopCallback(TaxiGuideCallback, 0.2f, nullptr);
     if (g_reload_plugins_cmd) {
         XPLMRegisterCommandHandler(g_reload_plugins_cmd, ReloadPluginsCommandHandler, 1, nullptr);
     }
@@ -3713,6 +3910,17 @@ PLUGIN_API void XPluginDisable() {
     if (g_approach_coach_cmd) {
         XPLMUnregisterCommandHandler(g_approach_coach_cmd, ApproachCoachCommandHandler, 1, nullptr);
     }
+    if (g_taxi_guide_cmd) {
+        XPLMUnregisterCommandHandler(g_taxi_guide_cmd, TaxiGuideCommandHandler, 1, nullptr);
+    }
+    XPLMUnregisterFlightLoopCallback(TaxiGuideCallback, nullptr);
+    ClearTaxiLights();
+    if (g_taxi_green_obj) XPLMUnloadObject(g_taxi_green_obj);
+    if (g_taxi_red_obj) XPLMUnloadObject(g_taxi_red_obj);
+    g_taxi_green_obj = g_taxi_red_obj = nullptr;
+    g_taxi_objects_failed = false;
+    if (g_taxi_probe) XPLMDestroyProbe(g_taxi_probe);
+    g_taxi_probe = nullptr;
     g_formation_weather.Stop();
     XPLMUnregisterFlightLoopCallback(SendPositionOverUdpCallback, nullptr);
     g_udp_socket.Close();
