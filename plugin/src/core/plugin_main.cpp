@@ -26,6 +26,8 @@
 // both peers fly an identical aircraft. No request-release ownership
 // arbitration yet - last write wins.
 
+#include "flytogether/perf_meter.h"
+#include <chrono>
 #include "XPLMDataAccess.h"
 #include "XPLMDefs.h"
 #include "XPLMDisplay.h"
@@ -101,10 +103,35 @@ XPLMDataRef g_elevation_ref = nullptr;
 flytogether::UdpSocket g_udp_socket;
 uint32_t g_sequence = 0;
 
+// Plugin time per frame (companion: Diagnostics and the evening check). Every
+// flight loop callback starts with a PerfScope; LogPositionCallback reports
+// the 5 s window as the PERF status line.
+flytogether::PerfMeter g_perf;
+struct PerfScope {
+    std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+    ~PerfScope() {
+        const double us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - start).count();
+        g_perf.Add(XPLMGetCycleNumber(), us);
+    }
+};
+
 float LogPositionCallback(float /*elapsedSinceLastCall*/,
                            float /*elapsedTimeSinceLastFlightLoop*/,
                            int /*counter*/,
                            void* /*refcon*/) {
+    PerfScope perf_scope; // plugin time per frame, see PERF
+    {
+        const auto w = g_perf.Take();
+        char perf[96];
+        std::snprintf(perf, sizeof(perf), "%.0f %.0f %d", w.avg_us, w.max_us, w.frames);
+        g_control_listener.SetPerf(perf);
+        if (g_pref_debug_log) {
+            char line[160];
+            std::snprintf(line, sizeof(line), "XPMultiCrew: plugin time per frame avg %.0f us, max %.0f us (%d frames)\n",
+                          w.avg_us, w.max_us, w.frames);
+            XPLMDebugString(line);
+        }
+    }
     if (g_pref_debug_log && g_latitude_ref && g_longitude_ref && g_elevation_ref) {
         const double lat = XPLMGetDatad(g_latitude_ref);
         const double lon = XPLMGetDatad(g_longitude_ref);
@@ -124,6 +151,7 @@ float SendPositionOverUdpCallback(float /*elapsedSinceLastCall*/,
                                    float /*elapsedTimeSinceLastFlightLoop*/,
                                    int /*counter*/,
                                    void* /*refcon*/) {
+    PerfScope perf_scope; // plugin time per frame, see PERF
     if (g_latitude_ref && g_longitude_ref && g_elevation_ref) {
         flytogether::PositionPacket packet;
         packet.sequence = g_sequence++;
@@ -262,7 +290,8 @@ double g_last_formation_log_s = 0.0;
 struct PushedPeer {
     std::string icao;
     std::string callsign;
-    bool operator==(const PushedPeer& o) const { return icao == o.icao && callsign == o.callsign; }
+    uint32_t protocol = 0; // the peer's packet protocol_version (for the companion's evening check)
+    bool operator==(const PushedPeer& o) const { return icao == o.icao && callsign == o.callsign && protocol == o.protocol; }
     bool operator!=(const PushedPeer& o) const { return !(*this == o); }
 };
 std::unordered_map<uint32_t, PushedPeer> g_last_pushed_formation_peers;
@@ -1054,6 +1083,7 @@ float LearnScanCallback(float /*elapsedSinceLastCall*/,
                         float /*elapsedTimeSinceLastFlightLoop*/,
                         int /*counter*/,
                         void* /*refcon*/) {
+    PerfScope perf_scope; // plugin time per frame, see PERF
     if (!g_learner.active() || g_learn_candidates.empty()) {
         return 0.0f; // unschedule
     }
@@ -1355,6 +1385,7 @@ float SendFormationStateCallback(float /*elapsedSinceLastCall*/,
                                   float /*elapsedTimeSinceLastFlightLoop*/,
                                   int /*counter*/,
                                   void* /*refcon*/) {
+    PerfScope perf_scope; // plugin time per frame, see PERF
     // A spectator (see control_listener.h's CREATE_SESSION/JOIN_SESSION
     // SPECTATOR token) never broadcasts its own position - it's here to
     // watch, not to be watched - but PollIncoming/CSL rendering
@@ -1395,6 +1426,7 @@ float UpdateFormationCallback(float /*elapsedSinceLastCall*/,
                                float /*elapsedTimeSinceLastFlightLoop*/,
                                int /*counter*/,
                                void* /*refcon*/) {
+    PerfScope perf_scope; // plugin time per frame, see PERF
     const double now = XPLMGetElapsedTime();
     g_formation_sync.PollIncoming(now);
     g_formation_sync.RemoveStaleAircraft(now);
@@ -1414,7 +1446,7 @@ float UpdateFormationCallback(float /*elapsedSinceLastCall*/,
             std::string icao(latest.icao_type, strnlen(latest.icao_type, sizeof(latest.icao_type)));
             std::string callsign(latest.callsign, strnlen(latest.callsign, sizeof(latest.callsign)));
             active.emplace(sender_id, icao);
-            peer_info.emplace(sender_id, PushedPeer{std::move(icao), std::move(callsign)});
+            peer_info.emplace(sender_id, PushedPeer{std::move(icao), std::move(callsign), latest.protocol_version});
         });
 
     // Push the peer list to the companion app (for its "connected peers"
@@ -1428,7 +1460,7 @@ float UpdateFormationCallback(float /*elapsedSinceLastCall*/,
             if (!encoded.empty()) {
                 encoded += ";";
             }
-            encoded += std::to_string(sender_id) + ":" + info.icao + ":" + info.callsign;
+            encoded += std::to_string(sender_id) + ":" + info.icao + ":" + info.callsign + ":" + std::to_string(info.protocol);
         }
         g_control_listener.SetFormationPeers(encoded);
     }
@@ -1983,6 +2015,7 @@ float TouchdownCallback(float /*elapsedSinceLastCall*/,
                         float /*elapsedTimeSinceLastFlightLoop*/,
                         int /*counter*/,
                         void* /*refcon*/) {
+    PerfScope perf_scope; // plugin time per frame, see PERF
     const double now = XPLMGetElapsedTime();
     if (!g_landing_resend.empty() && now >= g_landing_resend_at_s) {
         SendLandingMessage(g_landing_resend);
@@ -2507,6 +2540,7 @@ float SendSharedCockpitStateCallback(float /*elapsedSinceLastCall*/,
                                       float /*elapsedTimeSinceLastFlightLoop*/,
                                       int /*counter*/,
                                       void* /*refcon*/) {
+    PerfScope perf_scope; // plugin time per frame, see PERF
     const flytogether::AircraftStatePacket packet =
         BuildOwnAircraftStatePacket(g_sender_id, g_shared_cockpit_sequence++);
     g_shared_cockpit.SendOwnState(packet); // no-op unless we're MASTER
@@ -2541,6 +2575,7 @@ float PollSharedCockpitRendezvousCallback(float /*elapsedSinceLastCall*/,
                                            float /*elapsedTimeSinceLastFlightLoop*/,
                                            int /*counter*/,
                                            void* /*refcon*/) {
+    PerfScope perf_scope; // plugin time per frame, see PERF
     g_shared_cockpit_rendezvous.PollIncoming();
     MaybeReconnectSharedCockpit();
     return -1.0f; // every frame, same reasoning as PollControlListenerCallback
@@ -2550,6 +2585,7 @@ float UpdateSharedCockpitCallback(float /*elapsedSinceLastCall*/,
                                    float /*elapsedTimeSinceLastFlightLoop*/,
                                    int /*counter*/,
                                    void* /*refcon*/) {
+    PerfScope perf_scope; // plugin time per frame, see PERF
     const double now = XPLMGetElapsedTime();
     g_shared_cockpit.PollIncoming(now); // no-op unless we're CLIENT
 
@@ -2641,6 +2677,7 @@ float PollDatarefSyncCallback(float /*elapsedSinceLastCall*/,
                                float /*elapsedTimeSinceLastFlightLoop*/,
                                int /*counter*/,
                                void* /*refcon*/) {
+    PerfScope perf_scope; // plugin time per frame, see PERF
     const double now = XPLMGetElapsedTime();
     g_dataref_sync.Poll(now);
     g_command_sync.Poll(now);
@@ -2660,6 +2697,7 @@ float PollWeatherSyncCallback(float /*elapsedSinceLastCall*/,
                                float /*elapsedTimeSinceLastFlightLoop*/,
                                int /*counter*/,
                                void* /*refcon*/) {
+    PerfScope perf_scope; // plugin time per frame, see PERF
     const double now = XPLMGetElapsedTime();
     const double latitude = g_latitude_ref ? XPLMGetDatad(g_latitude_ref) : 0.0;
     const double longitude = g_longitude_ref ? XPLMGetDatad(g_longitude_ref) : 0.0;
@@ -3259,6 +3297,7 @@ float PollFormationEnvCallback(float /*elapsedSinceLastCall*/,
                                float /*elapsedTimeSinceLastFlightLoop*/,
                                int /*counter*/,
                                void* /*refcon*/) {
+    PerfScope perf_scope; // plugin time per frame, see PERF
     using flytogether::SharedCockpitRole;
     const bool in_session = g_rendezvous_client.InSession() && g_formation_crypto && g_pref_env_sync;
     SharedCockpitRole role = SharedCockpitRole::kNone;
@@ -3297,6 +3336,7 @@ float PollControlListenerCallback(float /*elapsedSinceLastCall*/,
                                    float /*elapsedTimeSinceLastFlightLoop*/,
                                    int /*counter*/,
                                    void* /*refcon*/) {
+    PerfScope perf_scope; // plugin time per frame, see PERF
     // This callback executing at all is proof the sim isn't on a loading
     // screen right now (see control_listener.h's SIM_READY comment) -
     // catches the one case XPLM_MSG_PLANE_LOADED alone misses: the very

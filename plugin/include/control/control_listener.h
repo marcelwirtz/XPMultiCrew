@@ -125,7 +125,8 @@ constexpr uint16_t kCompanionUdpPort = 49031;  // companion app listens here
 //     <state> is one of:
 //       me   - this side owns it
 //       peer - the peer owns it
-//   PEERS <sender_id>:<icao>:<callsign>;... (Formation only, empty if none)
+//   PEERS <sender_id>:<icao>:<callsign>:<protocol_version>;... (Formation only, empty if none;
+//         protocol_version since v0.5.5 - the peer's AircraftStatePacket version)
 //   LINK_QUALITY formation_server_rtt_ms:<ms|?> formation_peer_loss_pct:<id>:<pct>;...
 //                formation_peer_path:<id>:<direct|relay>;...
 //                sc_server_rtt_ms:<ms|?> sc_master_loss_pct:<pct|?> sc_path:<direct|relay|?>
@@ -134,6 +135,7 @@ constexpr uint16_t kCompanionUdpPort = 49031;  // companion app listens here
 //   SC_DESYNC <profiles_differ 0|1> <name>=<our value>;... (datarefs that differ from the peer)
 //   WATCH_VALUES <name[idx]>=<value>;... (see WATCH)
 //   OWN_ICAO <this aircraft's ICAO type, empty if unknown>
+//   PERF <avg_us> <max_us> <frames> (plugin time per X-Plane frame over the last 5 s; empty before the first window)
 //   WIND <alt_ft>:<from_deg_true>:<kt>;... (X-Plane's wind layers at the aircraft)
 //   ROUTE_SHARED <sender_id> <payload> (empty if none; sender_id 0 = our own)
 //   LEARN <idle|baseline|watching> <candidates> <noisy>
@@ -263,6 +265,8 @@ public:
     // `encoded` = "<callsign|-> <0|1> <0|1>", see PREFS above.
     void SetPrefs(const std::string& encoded);
     void SetOwnIcao(const std::string& icao);
+    // Stored only - goes out with the next status (the companion polls every second).
+    void SetPerf(const std::string& perf) { perf_ = perf; }
     void SetTcasStatus(const std::string& status);
     void SetLearn(const std::string& state, const std::string& changes);
     void SetSharedRoute(const std::string& encoded);
@@ -296,6 +300,7 @@ private:
     std::string csl_status_;
     std::string prefs_;
     std::string own_icao_;
+    std::string perf_;
     std::string tcas_status_;
     std::string learn_state_ = "idle 0 0";
     std::string learn_changes_;

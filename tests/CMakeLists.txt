@@ -341,3 +341,8 @@ add_executable(approach_coach_test
 target_include_directories(approach_coach_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../plugin/include)
 target_compile_features(approach_coach_test PRIVATE cxx_std_17)
 add_test(NAME approach_coach_test COMMAND approach_coach_test)
+
+add_executable(perf_meter_test perf_meter_test.cpp)
+target_include_directories(perf_meter_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../netcore/include)
+target_compile_features(perf_meter_test PRIVATE cxx_std_17)
+add_test(NAME perf_meter_test COMMAND perf_meter_test)
