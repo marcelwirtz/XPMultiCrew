@@ -39,6 +39,7 @@ import { activeIndex, setActiveIndex } from './route-progress.js';
 import { briefingLegWind, kCategoryColors, renderBriefing, stationsGeoJson } from './briefing.js';
 import { BrowserOpenURL } from '../wailsjs/runtime/runtime';
 import { clearTracks, tracksGeoJson } from './tracks.js';
+import { initVProfile, updateVProfile } from './vprofile.js';
 
 maplibregl.setWorkerUrl(workerUrl);
 
@@ -1075,6 +1076,7 @@ export function showMap() {
 export function updateMap(data) {
   lastData = data;
   applyData();
+  updateVProfile(data && data.selfPos);
 }
 
 document.getElementById('map-style').addEventListener('change', (e) => {
@@ -1086,6 +1088,7 @@ document.getElementById('map-style').addEventListener('change', (e) => {
 });
 document.getElementById('map-follow').addEventListener('change', (e) => setFollow(e.target.checked));
 document.getElementById('map-fit').addEventListener('click', fitAll);
+initVProfile();
 for (const [id, key] of [['layer-vfr', 'vfr'], ['layer-airspace', 'airspace'], ['layer-tracks', 'tracks'], ['layer-ofm', 'ofm']]) {
   document.getElementById(id).addEventListener('change', (e) => {
     storageSet(kLayerStorageKey, JSON.stringify({ ...layerPrefs(), [key]: e.target.checked }));

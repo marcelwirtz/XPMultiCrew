@@ -84,6 +84,7 @@
           <button id="map-route-btn" class="secondary" type="button">Route</button>
           <button id="map-ideas-btn" class="secondary" type="button" title="Destination ideas for tonight's flight">Where to?</button>
           <button id="map-measure-btn" class="secondary" type="button" title="Click two points for course and distance">Measure</button>
+          <button id="map-profile-btn" class="secondary" type="button" title="Vertical profile of the route: ground, plan, where you flew, top of descent">Profile</button>
           <div class="layer-toggles">
             <label class="checkbox-row" title="Real VFR charts from open flightmaps (most of Europe) - zoom in to see them"><input type="checkbox" id="layer-ofm"><span>VFR chart (OFM)</span></label>
             <label class="checkbox-row"><input type="checkbox" id="layer-vfr" checked><span>VFR points &amp; navaids</span></label>
@@ -165,6 +166,7 @@
             <div class="route-note" id="route-note">Click the map to add waypoints - airports, VFR reporting points, VORs and NDBs snap in.</div>
           </div>
         </div>
+        <div id="vprofile" style="display: none;"></div>
       </div>
 
       <div class="page" id="page-checklists">
@@ -224,7 +226,18 @@
               <span class="hint" style="margin: 0;">Drawn from X-Plane's scenery data - scroll to zoom, drag to move. Not for real-world navigation.</span>
               <button id="airport-fit" class="secondary" type="button">Fit</button>
             </div>
+            <div class="taxi-bar">
+              <span class="taxi-title">Taxi guidance</span>
+              <label>From <select id="taxi-from"></select></label>
+              <label>To <select id="taxi-to"></select></label>
+              <button id="taxi-plan" type="button" title="Plan a route over the taxiways - lit in X-Plane right away when your aircraft is here">Plan route</button>
+              <button id="taxi-send" class="secondary" type="button" disabled title="Light this route in X-Plane">Show in X-Plane</button>
+              <button id="taxi-clear" class="secondary" type="button" disabled>Remove</button>
+              <label class="checkbox-row" title="Also in X-Plane: Plugins → XPMultiCrew → Follow the Greens, or bind a key to xpmulticrew/taxi_guide_toggle"><input type="checkbox" id="taxi-on" disabled><span>Lights in X-Plane</span></label>
+            </div>
+            <div class="hint taxi-info" id="taxi-info"></div>
             <svg id="airport-diagram" role="img" aria-label="Airport diagram"></svg>
+            <div class="hint" style="margin-bottom: 0;">Follow the Greens: green lights ahead of you up to a red stop bar before each runway - stop at the bar and it goes out. Switch it in X-Plane under Plugins → XPMultiCrew, or bind a key to <code>xpmulticrew/taxi_guide_toggle</code>.</div>
           </div>
           <div class="panel" style="margin-top: 16px;">
             <h2>Frequencies</h2>

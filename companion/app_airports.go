@@ -131,3 +131,44 @@ func (a *App) GetAirportLayout(ident string) (*AirportLayout, error) {
 	}
 	return loadAirportLayout(root, strings.ToUpper(strings.TrimSpace(ident)))
 }
+
+// PlanTaxiRoute plans taxi guidance on the airport's taxi network
+// (taxiroute.go) - shown on the Airports page's diagram.
+func (a *App) PlanTaxiRoute(req TaxiRequest) (*TaxiRoute, error) {
+	root := loadConfig().XPlanePath
+	if root == "" {
+		return nil, errors.New("choose your X-Plane folder first (Setup)")
+	}
+	lay, err := loadAirportLayout(root, strings.ToUpper(strings.TrimSpace(req.Ident)))
+	if err != nil {
+		return nil, err
+	}
+	return planTaxiRoute(lay, req)
+}
+
+// ShowTaxiRoute sends a planned route to the plugin, which lights it in
+// the sim (Follow the Greens).
+func (a *App) ShowTaxiRoute(r TaxiRoute) error {
+	if len(r.LatLon) < 2 {
+		return errors.New("no route")
+	}
+	payload := encodeTaxiRoute(&r)
+	if len(payload) > maxTaxiPayload {
+		return errors.New("route too long for the sim (more than ~300 corners)")
+	}
+	return a.plugin.Send("TAXI_ROUTE " + payload)
+}
+
+// ClearTaxiRoute removes the route from the sim.
+func (a *App) ClearTaxiRoute() error {
+	return a.plugin.Send("TAXI_CLEAR")
+}
+
+// SetTaxiGuide shows or hides the guidance lights (the plugin keeps the
+// route and saves the switch itself; also switchable in X-Plane).
+func (a *App) SetTaxiGuide(on bool) error {
+	if on {
+		return a.plugin.Send("SET_TAXI_GUIDE 1")
+	}
+	return a.plugin.Send("SET_TAXI_GUIDE 0")
+}

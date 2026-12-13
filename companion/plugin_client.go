@@ -127,6 +127,8 @@ type PluginClient struct {
 	peerPos                []MapPosition
 	landings               []Landing
 	approachCoach          *bool // nil until the plugin reported it (older plugins never do)
+	taxiGuide              *TaxiGuideStatus
+	acfPerf                *AcfPerf
 	approaches             []ApproachRating
 }
 
@@ -341,6 +343,70 @@ func (c *PluginClient) ApproachCoach() *bool {
 	}
 	on := *c.approachCoach
 	return &on
+}
+
+// TaxiGuideStatus is the plugin's taxi guidance state (TAXI_GUIDE).
+type TaxiGuideStatus struct {
+	On      bool    `json:"on"`
+	State   string  `json:"state"` // idle, active, done
+	AlongM  float64 `json:"alongM"`
+	LengthM float64 `json:"lengthM"`
+}
+
+func parseTaxiGuide(v string) *TaxiGuideStatus {
+	f := strings.Fields(v)
+	if len(f) < 4 {
+		return nil
+	}
+	along, _ := strconv.ParseFloat(f[2], 64)
+	length, _ := strconv.ParseFloat(f[3], 64)
+	return &TaxiGuideStatus{On: f[0] == "1", State: f[1], AlongM: along, LengthM: length}
+}
+
+// AcfPerf is what the runway check needs from the sim (ACF_PERF).
+type AcfPerf struct {
+	VsoKt       float64 `json:"vsoKt"`
+	WeightKg    float64 `json:"weightKg"`
+	MaxWeightKg float64 `json:"maxWeightKg"`
+	OatC        float64 `json:"oatC"`
+}
+
+func parseAcfPerf(v string) *AcfPerf {
+	f := strings.Fields(v)
+	if len(f) < 4 {
+		return nil
+	}
+	n := make([]float64, 4)
+	for i := range n {
+		x, err := strconv.ParseFloat(f[i], 64)
+		if err != nil {
+			return nil
+		}
+		n[i] = x
+	}
+	return &AcfPerf{VsoKt: n[0], WeightKg: n[1], MaxWeightKg: n[2], OatC: n[3]}
+}
+
+// TaxiGuide returns the plugin's taxi guidance state, nil if unknown.
+func (c *PluginClient) TaxiGuide() *TaxiGuideStatus {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.taxiGuide == nil {
+		return nil
+	}
+	t := *c.taxiGuide
+	return &t
+}
+
+// AcfPerf returns the aircraft data for the runway check, nil if unknown.
+func (c *PluginClient) AcfPerf() *AcfPerf {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.acfPerf == nil {
+		return nil
+	}
+	p := *c.acfPerf
+	return &p
 }
 
 // Approaches returns the plugin's latest APPROACHES list.
@@ -607,6 +673,10 @@ func (c *PluginClient) applyStatusMessage(payload string) {
 		case "APPROACH_COACH":
 			on := strings.TrimSpace(value) == "1"
 			c.approachCoach = &on
+		case "TAXI_GUIDE":
+			c.taxiGuide = parseTaxiGuide(value)
+		case "ACF_PERF":
+			c.acfPerf = parseAcfPerf(value)
 		case "APPROACHES":
 			c.approaches = parseApproachRatings(value)
 		}

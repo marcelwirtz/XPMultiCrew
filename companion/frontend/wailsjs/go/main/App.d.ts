@@ -14,6 +14,8 @@ export function ClaimOwnership(arg1:string):Promise<void>;
 
 export function ClearSharedRoute():Promise<void>;
 
+export function ClearTaxiRoute():Promise<void>;
+
 export function CreateSession(arg1:string,arg2:boolean):Promise<void>;
 
 export function DeleteBuddyPassport(arg1:string):Promise<void>;
@@ -82,6 +84,8 @@ export function GetRouteBriefing(arg1:main.PlannedRoute):Promise<main.RouteBrief
 
 export function GetRouteSights(arg1:main.PlannedRoute):Promise<Array<main.Sight>>;
 
+export function GetRouteTerrain(arg1:main.PlannedRoute):Promise<main.TerrainProfile>;
+
 export function GetSavedServers():Promise<Array<main.SavedServer>>;
 
 export function GetSightCollection():Promise<main.SightCollection>;
@@ -132,6 +136,8 @@ export function PassportShareCode():Promise<string>;
 
 export function PlanAutoRoute(arg1:main.AutoRouteRequest):Promise<main.AutoRouteResult>;
 
+export function PlanTaxiRoute(arg1:main.TaxiRequest):Promise<main.TaxiRoute>;
+
 export function ReloadCsl():Promise<void>;
 
 export function RunPreflightCheck():Promise<main.PreflightResult>;
@@ -166,6 +172,8 @@ export function SetNavCollapsed(arg1:boolean):Promise<void>;
 
 export function SetPrefs(arg1:string,arg2:boolean,arg3:boolean,arg4:boolean,arg5:boolean,arg6:boolean):Promise<main.PluginPrefs>;
 
+export function SetTaxiGuide(arg1:boolean):Promise<void>;
+
 export function SetUILanguage(arg1:string):Promise<void>;
 
 export function SetXPlanePath(arg1:string):Promise<main.ChooseXPlaneResult>;
@@ -173,6 +181,8 @@ export function SetXPlanePath(arg1:string):Promise<main.ChooseXPlaneResult>;
 export function ShareChecklistState(arg1:string):Promise<void>;
 
 export function ShareRoute(arg1:main.PlannedRoute):Promise<void>;
+
+export function ShowTaxiRoute(arg1:main.TaxiRoute):Promise<void>;
 
 export function SimbriefPlanForFlight(arg1:string):Promise<main.SimbriefPlan>;
 

@@ -26,6 +26,10 @@ export function ClearSharedRoute() {
   return window['go']['main']['App']['ClearSharedRoute']();
 }
 
+export function ClearTaxiRoute() {
+  return window['go']['main']['App']['ClearTaxiRoute']();
+}
+
 export function CreateSession(arg1, arg2) {
   return window['go']['main']['App']['CreateSession'](arg1, arg2);
 }
@@ -162,6 +166,10 @@ export function GetRouteSights(arg1) {
   return window['go']['main']['App']['GetRouteSights'](arg1);
 }
 
+export function GetRouteTerrain(arg1) {
+  return window['go']['main']['App']['GetRouteTerrain'](arg1);
+}
+
 export function GetSavedServers() {
   return window['go']['main']['App']['GetSavedServers']();
 }
@@ -262,6 +270,10 @@ export function PlanAutoRoute(arg1) {
   return window['go']['main']['App']['PlanAutoRoute'](arg1);
 }
 
+export function PlanTaxiRoute(arg1) {
+  return window['go']['main']['App']['PlanTaxiRoute'](arg1);
+}
+
 export function ReloadCsl() {
   return window['go']['main']['App']['ReloadCsl']();
 }
@@ -330,6 +342,10 @@ export function SetPrefs(arg1, arg2, arg3, arg4, arg5, arg6) {
   return window['go']['main']['App']['SetPrefs'](arg1, arg2, arg3, arg4, arg5, arg6);
 }
 
+export function SetTaxiGuide(arg1) {
+  return window['go']['main']['App']['SetTaxiGuide'](arg1);
+}
+
 export function SetUILanguage(arg1) {
   return window['go']['main']['App']['SetUILanguage'](arg1);
 }
@@ -344,6 +360,10 @@ export function ShareChecklistState(arg1) {
 
 export function ShareRoute(arg1) {
   return window['go']['main']['App']['ShareRoute'](arg1);
+}
+
+export function ShowTaxiRoute(arg1) {
+  return window['go']['main']['App']['ShowTaxiRoute'](arg1);
 }
 
 export function SimbriefPlanForFlight(arg1) {

@@ -2155,6 +2155,68 @@ export namespace main {
 	}
 	
 	
+	export class TaxiRequest {
+	    ident: string;
+	    fromLat: number;
+	    fromLon: number;
+	    fromStand: string;
+	    toRunway: string;
+	    toStand: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new TaxiRequest(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.ident = source["ident"];
+	        this.fromLat = source["fromLat"];
+	        this.fromLon = source["fromLon"];
+	        this.fromStand = source["fromStand"];
+	        this.toRunway = source["toRunway"];
+	        this.toStand = source["toStand"];
+	    }
+	}
+	export class TaxiRoute {
+	    ident: string;
+	    points: number[][];
+	    latLon: number[][];
+	    stops: number[];
+	    stopRunways: string[];
+	    names: string[];
+	    lengthM: number;
+	    target: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new TaxiRoute(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.ident = source["ident"];
+	        this.points = source["points"];
+	        this.latLon = source["latLon"];
+	        this.stops = source["stops"];
+	        this.stopRunways = source["stopRunways"];
+	        this.names = source["names"];
+	        this.lengthM = source["lengthM"];
+	        this.target = source["target"];
+	    }
+	}
+	export class TerrainProfile {
+	    profile: number[][];
+	    source: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new TerrainProfile(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.profile = source["profile"];
+	        this.source = source["source"];
+	    }
+	}
 	export class TourStatus {
 	    done: number;
 	    next: number;

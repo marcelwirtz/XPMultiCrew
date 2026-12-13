@@ -39,6 +39,8 @@ type AirportLayout struct {
 	Tower       *[2]float64      `json:"tower,omitempty"`
 	Frequencies []Frequency      `json:"frequencies"`
 	Approaches  []Approach       `json:"approaches"`
+
+	graph *taxiGraph // the full taxi route network, for taxi guidance (taxiroute.go)
 }
 
 // LayoutRunway is one land runway.
@@ -174,6 +176,7 @@ func parseAirportBlock(r io.Reader, lat0, lon0 float64) (*AirportLayout, error) 
 	taxiNodes := map[string][2]float64{}
 	type edge struct{ a, b, name string }
 	edges := []edge{}
+	rawEdges := []rawTaxiEdge{}
 
 	// Pavement state: which feature the 111-116 nodes belong to.
 	inPavement := false
@@ -261,12 +264,23 @@ func parseAirportBlock(r io.Reader, lat0, lon0 float64) (*AirportLayout, error) 
 				taxiNodes[f[4]] = xy(num(f[1]), num(f[2]))
 			}
 		case 1202:
-			if len(f) >= 5 && strings.HasPrefix(f[4], "taxiway") {
+			if len(f) >= 5 {
 				name := ""
 				if len(f) >= 6 {
 					name = strings.Join(f[5:], " ")
 				}
-				edges = append(edges, edge{f[1], f[2], name})
+				if strings.HasPrefix(f[4], "taxiway") {
+					edges = append(edges, edge{f[1], f[2], name})
+				}
+				if strings.HasPrefix(f[4], "taxiway") || f[4] == "runway" {
+					rawEdges = append(rawEdges, rawTaxiEdge{a: f[1], b: f[2], oneway: f[3] == "oneway", runway: f[4] == "runway", name: name})
+				}
+			}
+		case 1204:
+			// Active zone of the edge just before: 1204 <departure|arrival|ils> <runways>.
+			if len(f) >= 3 && len(rawEdges) > 0 {
+				e := &rawEdges[len(rawEdges)-1]
+				e.zones = append(e.zones, strings.Split(f[2], ",")...)
 			}
 		case 1300:
 			if len(f) >= 6 {
@@ -322,6 +336,7 @@ func parseAirportBlock(r io.Reader, lat0, lon0 float64) (*AirportLayout, error) 
 			lay.Taxiways = append(lay.Taxiways, TaxiEdge{Name: e.name, A: a, B: b})
 		}
 	}
+	lay.graph = buildTaxiGraph(taxiNodes, rawEdges)
 	for _, p := range papis {
 		var best *LayoutRunwayEnd
 		bestDist := 2000.0

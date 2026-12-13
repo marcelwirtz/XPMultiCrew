@@ -5,7 +5,8 @@
 // parking positions). Official charts are licensed, so they are only
 // linked (ChartFox, free account), never shown in the app.
 import { BrowserOpenURL } from '../wailsjs/runtime/runtime';
-import { GetAirportLayout, NearestAirports, SearchAirports } from '../wailsjs/go/main/App';
+import { ClearTaxiRoute, GetAirportLayout, NearestAirports, PlanTaxiRoute, SearchAirports, SetTaxiGuide, ShowTaxiRoute } from '../wailsjs/go/main/App';
+import { fitClass, isaTempC, runwayDistances } from './runway-perf.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -14,6 +15,8 @@ let lastStatus = null;
 let manualWind = null; // { from, kt } typed by the user; null = sim wind
 let nearbyAt = null; // position the nearby list was fetched for
 let searchSeq = 0;
+let taxiRoute = null; // planned taxi route (companion/taxiroute.go) for this airport
+let taxiSent = false; // ...and it's lit in the sim
 // Diagram view: centre in airport metres, zoom in pixels per metre.
 let view = { cx: 0, cy: 0, zoom: 0.2 };
 
@@ -86,25 +89,59 @@ function readManualWind() {
 
 // --- Info tables -------------------------------------------------------------------
 
+// Runway ends with wind components; `best` is the end with the most
+// headwind among those the aircraft fits on (any, without aircraft data).
+function runwayEnds() {
+  const wind = currentWind();
+  const perf = aircraftPerf();
+  const ends = [];
+  layout.runways.forEach((r) => r.ends.forEach((e) => ends.push({ r, e })));
+  for (const x of ends) {
+    if (wind) x.c = components(wind.from, wind.kt, x.e.headingTrue);
+    if (perf) {
+      x.d = runwayDistances(perf, { elevFt: layout.elevationFt, oatC: perf.oatC, headKt: x.c ? x.c.head : 0, surface: x.r.surface });
+      if (x.d) {
+        x.toFit = fitClass(x.d.takeoffM, x.r.lengthM);
+        x.ldgFit = fitClass(x.d.landingM, x.r.lengthM - x.e.displacedM);
+      }
+    }
+  }
+  let best = null;
+  if (wind && wind.kt >= 3) {
+    const fits = ends.filter((x) => !x.d || (x.toFit !== 'no' && x.ldgFit !== 'no'));
+    for (const x of fits.length ? fits : ends) if (!best || x.c.head > best.c.head) best = x;
+  }
+  return { ends, best, perf };
+}
+
+// The sim's aircraft data for the distance estimate; the temperature only
+// counts when the aircraft is near this airport (else ISA at the field).
+function aircraftPerf() {
+  const p = lastStatus && lastStatus.acfPerf;
+  if (!p || !(p.vsoKt > 20)) return null;
+  const self = lastStatus.selfPos;
+  const near = self && distNm(self.lat, self.lon, layout.lat, layout.lon) < 30;
+  return { ...p, oatC: near ? p.oatC : isaTempC(layout.elevationFt), oatFromSim: near };
+}
+
+function distanceCell(x) {
+  if (!x.d) return '<span class="muted">—</span>';
+  const bar = (need, avail, fit, label) => {
+    const pct = Math.min(100, (need / Math.max(1, avail)) * 100);
+    return `<div class="rp-row" title="${label}: about ${need} m needed over 50 ft, ${Math.round(avail)} m available">
+      <span class="rp-label">${label}</span><span class="rp-bar"><span class="rp-fill rp-${fit}" style="width:${pct.toFixed(0)}%"></span></span>
+      <span class="rp-num rp-${fit}">${need} m</span></div>`;
+  };
+  return bar(x.d.takeoffM, x.r.lengthM, x.toFit, 'T/O') + bar(x.d.landingM, x.r.lengthM - x.e.displacedM, x.ldgFit, 'LDG');
+}
+
 function renderRunways() {
   const el = $('airport-runways');
   if (!layout) {
     el.innerHTML = '';
     return;
   }
-  const wind = currentWind();
-  const ends = [];
-  layout.runways.forEach((r) => r.ends.forEach((e) => ends.push({ r, e })));
-  let best = null;
-  if (wind && wind.kt >= 3) {
-    for (const x of ends) {
-      const c = components(wind.from, wind.kt, x.e.headingTrue);
-      x.c = c;
-      if (!best || c.head > best.c.head) best = x;
-    }
-  } else if (wind) {
-    ends.forEach((x) => (x.c = components(wind.from, wind.kt, x.e.headingTrue)));
-  }
+  const { ends, best, perf } = runwayEnds();
   const approachesFor = (name) => layout.approaches.filter((a) => a.runway === name);
   const rows = ends.map((x) => {
     const { r, e } = x;
@@ -124,18 +161,29 @@ function renderRunways() {
     }
     const isBest = best && best.e === e;
     return `<tr class="${isBest ? 'ap-best' : ''}">
-      <td><b>${escapeHtml(e.name)}</b>${isBest ? '<div class="ap-best-tag">likely in use</div>' : ''}</td>
+      <td><b>${escapeHtml(e.name)}</b>${isBest ? '<div class="ap-best-tag">best for wind' + (x.d ? ' and length' : '') + '</div>' : ''}</td>
       <td class="num">${pad3(e.headingTrue - layout.magVar)}°</td>
       <td class="num">${Math.round(r.lengthM - e.displacedM)} m${e.displacedM ? `<div class="muted">thr. displaced ${Math.round(e.displacedM)} m</div>` : ''}</td>
       <td>${Math.round(r.widthM)} m · ${escapeHtml(r.surface)}</td>
       <td>${e.papiDeg ? `PAPI ${e.papiDeg.toFixed(1)}°` : '<span class="muted">—</span>'}</td>
       <td class="ap-apps">${apps || '<span class="muted">visual</span>'}</td>
       <td>${windCell}</td>
+      ${perf ? `<td class="rp-cell">${distanceCell(x)}</td>` : ''}
     </tr>`;
   });
+  let perfNote;
+  if (perf) {
+    const wt = perf.weightKg > 0 ? `, ${Math.round(perf.weightKg)} kg` : '';
+    perfNote = '<div class="hint rp-note"><span>Needed: distance over 50 ft for your aircraft, a rough estimate - not the POH.</span> ' +
+      `<span>Vso ${Math.round(perf.vsoKt)} kt${wt}, ${Math.round(perf.oatC)} °C</span> ` +
+      `<span>${perf.oatFromSim ? '(from the sim)' : '(ISA - you are not here)'}</span> ` +
+      '<span>Green: plenty of room, yellow: tight, red: too short.</span></div>';
+  } else {
+    perfNote = '<div class="hint rp-note">With X-Plane running, the takeoff and landing distance your aircraft needs is shown per runway.</div>';
+  }
   el.innerHTML = rows.length
     ? `<table class="lb-table ap-table"><tr><th>RWY</th><th class="num">MAG</th><th class="num">Landing length</th><th>Width · surface</th>
-        <th>Glide</th><th>Approaches</th><th>Wind</th></tr>${rows.join('')}</table>`
+        <th>Glide</th><th>Approaches</th><th>Wind</th>${perf ? '<th>Needed</th>' : ''}</tr>${rows.join('')}</table>${perfNote}`
     : '<div class="hint">No land runways (heliport or seaplane base).</div>';
 }
 
@@ -209,6 +257,7 @@ function drawDiagram() {
       <g class="ad-taxi">${taxi}</g>
       <g class="ad-parking">${parking}</g>
       <g class="ad-windsock">${windsocks}</g>
+      <g class="ad-taxiroute"></g>
       <g class="ad-self"></g>
       <g class="ad-labels"></g>
     </g>`;
@@ -272,6 +321,7 @@ function applyView() {
   if (view.zoom > 0.15) taxiwayLabels().forEach(([name, p]) => out.push(label(p.x, p.y, name, 'ad-taxi-label', 10)));
   if (view.zoom > 1.6) layout.parking.forEach((p) => p.name && out.push(label(p.x, p.y + 8 * px, p.name, 'ad-park-label', 9)));
   svg.querySelector('.ad-labels').innerHTML = out.join('');
+  drawTaxiRoute();
   drawSelf();
 }
 
@@ -291,6 +341,167 @@ function drawSelf() {
   g.innerHTML = `<g transform="translate(${x},${-y}) rotate(${self.heading}) scale(${s})">
     <path d="M0,-11 L2,-6 L2,-2 L11,2 L11,4 L2,2 L2,7 L5,9 L5,11 L0,10 L-5,11 L-5,9 L-2,7 L-2,2 L-11,4 L-11,2 L-2,-2 L-2,-6 Z"
       fill="#4da3ff" stroke="#14171c" stroke-width="1.5"/></g>`;
+}
+
+// --- Taxi guidance (companion/taxiroute.go, plugin guide/taxi_guide.h) ----------
+// Plan a route over the airport's taxi network, see it on the diagram and
+// have the plugin light it in the sim: green lights ahead of the aircraft,
+// red stop bars before runways (stop there and they go out).
+
+function selfAtAirport() {
+  const self = lastStatus && lastStatus.selfPos;
+  return self && layout && distNm(self.lat, self.lon, layout.lat, layout.lon) < 3 ? self : null;
+}
+
+function fillTaxiSelects() {
+  const from = $('taxi-from');
+  const to = $('taxi-to');
+  if (!layout) {
+    from.innerHTML = '';
+    to.innerHTML = '';
+    return;
+  }
+  const stands = [...layout.parking].filter((p) => p.name).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const standOpts = (prefix) => stands.map((p) => `<option value="${prefix}${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`).join('');
+  from.innerHTML = `<option value="">My aircraft</option>${stands.length ? `<optgroup label="Parking">${standOpts('stand:')}</optgroup>` : ''}`;
+  if (!selfAtAirport() && stands.length) from.value = `stand:${stands[0].name}`;
+  const { ends, best } = runwayEnds();
+  const rwys = ends.map((x) => x.e.name);
+  to.innerHTML = `<optgroup label="Runway">${rwys.map((n) => `<option value="rwy:${escapeHtml(n)}">RWY ${escapeHtml(n)}${best && best.e.name === n ? ' (best)' : ''}</option>`).join('')}</optgroup>` +
+    (stands.length ? `<optgroup label="Parking">${standOpts('stand:')}</optgroup>` : '');
+  if (best) to.value = `rwy:${best.e.name}`;
+  // After landing (on the ground, rolling, at this airport): to a stand.
+  const self = selfAtAirport();
+  if (self && self.onGround && self.groundspeedKt > 25 && stands.length) to.value = `stand:${stands[0].name}`;
+}
+
+function taxiMessage(text, isError = false) {
+  const el = $('taxi-info');
+  el.textContent = text;
+  el.classList.toggle('error', isError);
+}
+
+async function planTaxi() {
+  if (!layout) return;
+  const fromV = $('taxi-from').value;
+  const toV = $('taxi-to').value;
+  const req = { ident: layout.ident, fromLat: 0, fromLon: 0, fromStand: '', toRunway: '', toStand: '' };
+  if (fromV.startsWith('stand:')) {
+    req.fromStand = fromV.slice(6);
+  } else {
+    const self = lastStatus && lastStatus.selfPos;
+    if (!self) {
+      taxiMessage('X-Plane isn\'t sending a position - pick a parking position as the start.', true);
+      return;
+    }
+    req.fromLat = self.lat;
+    req.fromLon = self.lon;
+  }
+  if (toV.startsWith('rwy:')) req.toRunway = toV.slice(4);
+  else req.toStand = toV.slice(6);
+  try {
+    taxiRoute = await PlanTaxiRoute(req);
+  } catch (e) {
+    taxiRoute = null;
+    taxiMessage(String(e), true);
+    drawTaxiRoute();
+    return;
+  }
+  taxiSent = false;
+  fitTaxiRoute();
+  renderTaxiInfo();
+  // Lit right away when the aircraft is here - the whole point.
+  if (!req.fromStand || selfAtAirport()) await sendTaxi();
+}
+
+async function sendTaxi() {
+  if (!taxiRoute) return;
+  try {
+    await ShowTaxiRoute(taxiRoute);
+    taxiSent = true;
+  } catch (e) {
+    taxiMessage(String(e), true);
+    return;
+  }
+  renderTaxiInfo();
+}
+
+async function clearTaxi() {
+  taxiRoute = null;
+  taxiSent = false;
+  try {
+    await ClearTaxiRoute();
+  } catch (e) {
+    // plugin not running - nothing lit anyway
+  }
+  drawTaxiRoute();
+  renderTaxiInfo();
+}
+
+function renderTaxiInfo() {
+  const g = lastStatus && lastStatus.taxiGuide;
+  $('taxi-on').checked = !g || g.on;
+  $('taxi-on').disabled = !g;
+  $('taxi-send').disabled = !taxiRoute;
+  $('taxi-clear').disabled = !taxiRoute && !(g && g.state === 'active');
+  if (!taxiRoute) {
+    taxiMessage(g && g.state === 'active' ? `A route is lit in X-Plane (${Math.round(g.lengthM)} m).` : '');
+    return;
+  }
+  const via = taxiRoute.names.length ? `via ${taxiRoute.names.join(' → ')}` : 'direct';
+  const stops = taxiRoute.stopRunways.length
+    ? ` · stop bars: ${taxiRoute.stopRunways.map((r) => `RWY ${r}`).join(', ')}`
+    : '';
+  let sim = '';
+  if (taxiSent && g) {
+    if (g.state === 'active') sim = ` · in X-Plane: ${Math.round(g.alongM)} of ${Math.round(g.lengthM)} m${g.on ? '' : ' (lights switched off)'}`;
+    else if (g.state === 'done') sim = ' · arrived';
+  } else if (!taxiSent) {
+    sim = ' · not sent to X-Plane yet';
+  }
+  taxiMessage(`To ${taxiRoute.target} ${via}, ${(taxiRoute.lengthM / 1000).toFixed(1)} km${stops}${sim}`);
+}
+
+// Zooms the diagram to the route.
+function fitTaxiRoute() {
+  if (!taxiRoute) return;
+  const xs = taxiRoute.points.map((p) => p[0]);
+  const ys = taxiRoute.points.map((p) => p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const { w, h } = diagramSize();
+  const zoom = Math.min((w - 120) / Math.max(maxX - minX, 150), (h - 120) / Math.max(maxY - minY, 150));
+  view = { cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, zoom: Math.min(20, Math.max(0.02, zoom)) };
+  applyView();
+}
+
+function drawTaxiRoute() {
+  const svg = $('airport-diagram');
+  const g = svg.querySelector('.ad-taxiroute');
+  if (!g) return;
+  if (!taxiRoute || !layout || taxiRoute.ident !== layout.ident) {
+    g.innerHTML = '';
+    return;
+  }
+  const px = 1 / view.zoom;
+  const pts = taxiRoute.points;
+  const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${-y}`).join('');
+  const bars = taxiRoute.stops
+    .map((i) => {
+      const [x, y] = pts[i];
+      const [nx, ny] = pts[Math.min(i + 1, pts.length - 1)];
+      const [bx, by] = pts[Math.max(i - 1, 0)];
+      let dx = nx - bx;
+      let dy = ny - by;
+      const l = Math.hypot(dx, dy) || 1;
+      dx /= l;
+      dy /= l;
+      const w = Math.max(9, 7 * px);
+      return `<line x1="${x + dy * w}" y1="${-(y - dx * w)}" x2="${x - dy * w}" y2="${-(y + dx * w)}"/>`;
+    })
+    .join('');
+  const [ex, ey] = pts[pts.length - 1];
+  g.innerHTML = `<path d="${d}" class="ad-tr-line"/><g class="ad-tr-stop">${bars}</g>
+    <circle cx="${ex}" cy="${-ey}" r="${5 * px}" class="ad-tr-end"/>`;
 }
 
 function setupDiagramInput() {
@@ -339,10 +550,16 @@ export async function openAirport(ident) {
     setMessage(String(e));
   }
   manualWind = null;
+  if (!taxiRoute || !layout || taxiRoute.ident !== layout.ident) {
+    taxiRoute = null;
+    taxiSent = false;
+  }
   $('airport-body').style.display = layout ? '' : 'none';
   $('airport-charts').disabled = !layout;
   $('airport-on-map').disabled = !layout;
   renderInfo();
+  fillTaxiSelects();
+  renderTaxiInfo();
   drawDiagram();
   try {
     if (layout) localStorage.setItem('xpmulticrew.airport', layout.ident);
@@ -421,6 +638,10 @@ $('airport-on-map').addEventListener('click', () => {
   if (layout) window.dispatchEvent(new CustomEvent('xpmc-show-on-map', { detail: { lat: layout.lat, lon: layout.lon } }));
 });
 $('airport-fit').addEventListener('click', fitDiagram);
+$('taxi-plan').addEventListener('click', planTaxi);
+$('taxi-send').addEventListener('click', sendTaxi);
+$('taxi-clear').addEventListener('click', clearTaxi);
+$('taxi-on').addEventListener('change', (e) => SetTaxiGuide(e.target.checked).catch(() => {}));
 setupDiagramInput();
 
 // --- Entry points (main.js) --------------------------------------------------------
@@ -450,5 +671,6 @@ export function updateAirports(data, pageVisible) {
       renderWind();
     }
     drawSelf();
+    renderTaxiInfo();
   }
 }

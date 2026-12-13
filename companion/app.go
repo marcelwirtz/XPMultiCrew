@@ -47,7 +47,9 @@ type statusEvent struct {
 	SelfPos                *MapPosition       `json:"selfPos"`
 	PeerPos                []MapPosition      `json:"peerPos"`
 	LandingsVersion        int                `json:"landingsVersion"` // Landings page refetches when it changes
-	ApproachCoach          *bool              `json:"approachCoach"`   // nil = plugin hasn't said (not running / too old)
+	TaxiGuide              *TaxiGuideStatus   `json:"taxiGuide"`
+	AcfPerf                *AcfPerf           `json:"acfPerf"`
+	ApproachCoach          *bool              `json:"approachCoach"` // nil = plugin hasn't said (not running / too old)
 	Recording              *RecordingInfo     `json:"recording,omitempty"`
 	FlightsVersion         int                `json:"flightsVersion"` // a flight was saved
 	Perf                   *PluginPerf        `json:"perf,omitempty"`
@@ -148,6 +150,8 @@ func (a *App) pollStatus() {
 			SelfPos:                selfPos,
 			PeerPos:                peerPos,
 			LandingsVersion:        a.landings.currentVersion(),
+			TaxiGuide:              a.plugin.TaxiGuide(),
+			AcfPerf:                a.plugin.AcfPerf(),
 			ApproachCoach:          a.plugin.ApproachCoach(),
 			Recording:              recording,
 			FlightsVersion:         flightsVersion,
@@ -950,4 +954,23 @@ func (a *App) ShareChecklistState(payload string) error {
 // ScResync makes both sides re-send the values they own (SC_RESYNC).
 func (a *App) ScResync() error {
 	return a.plugin.Send("SC_RESYNC")
+}
+
+// TerrainProfile is the ground along a route for the map's live profile.
+type TerrainProfile struct {
+	Profile [][2]float64 `json:"profile"` // [along NM, highest ground within 1 NM, ft]
+	Source  string       `json:"source"`
+}
+
+// GetRouteTerrain samples the ground along the route (terrain.go): from
+// X-Plane's own scenery, open-meteo.com where none is installed.
+func (a *App) GetRouteTerrain(route PlannedRoute) (TerrainProfile, error) {
+	if len(route.Waypoints) < 2 {
+		return TerrainProfile{}, errors.New("plan a route first")
+	}
+	rt, err := routeTerrain(loadConfig().XPlanePath, route.Waypoints, 0)
+	if err != nil {
+		return TerrainProfile{}, err
+	}
+	return TerrainProfile{Profile: rt.Profile, Source: rt.Source}, nil
 }
