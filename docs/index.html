@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XPMultiCrew - fly X-Plane 12 together</title>
+<meta name="description" content="Free multiplayer and Shared Cockpit for X-Plane 12: fly next to your buddy or both in the same aircraft. Windows and Linux.">
+<style>
+  :root { --bg: #0f1216; --panel: #171b21; --line: #262c35; --text: #e6e9ee; --muted: #98a2b0; --accent: #4f9dff; --gold: #f3c84b; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header { padding: 72px 0 40px; text-align: center; }
+  header h1 { font-size: 52px; margin: 0 0 8px; letter-spacing: -1px; }
+  header p.lead { font-size: 20px; color: var(--muted); max-width: 680px; margin: 0 auto 28px; }
+  .btn { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; padding: 12px 22px; border-radius: 8px; margin: 4px; }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+  .small { color: var(--muted); font-size: 14px; }
+  .hero-shot { margin: 40px auto 0; }
+  img.shot { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; }
+  section { padding: 56px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 30px; margin: 0 0 8px; }
+  h3 { margin: 0 0 6px; font-size: 19px; }
+  .sub { color: var(--muted); margin: 0 0 32px; max-width: 720px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 22px; }
+  .card p { margin: 0; color: var(--muted); }
+  .feature { display: grid; grid-template-columns: 1fr 1.5fr; gap: 32px; align-items: center; margin-bottom: 48px; }
+  .feature.flip { grid-template-columns: 1.5fr 1fr; }
+  .feature.flip .text { order: 2; }
+  .feature .text p { color: var(--muted); margin: 0; }
+  ol.steps { padding-left: 22px; }
+  ol.steps li { margin-bottom: 12px; }
+  code { background: #1f252d; padding: 1px 6px; border-radius: 4px; font-size: 14px; }
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; margin-bottom: 10px; }
+  details summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--muted); margin: 10px 0 0; }
+  footer { padding: 40px 0 60px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; text-align: center; }
+  @media (max-width: 800px) {
+    header h1 { font-size: 38px; }
+    .two, .feature, .feature.flip { grid-template-columns: 1fr; }
+    .feature.flip .text { order: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <h1>XPMultiCrew</h1>
+  <p class="lead">Fly X-Plane 12 together with a friend: each in your own aircraft side by side, or both in the same cockpit. Free, open source, Windows and Linux.</p>
+  <a class="btn" href="https://github.com/marcelwirtz/XPMultiCrew/releases/latest">Download</a>
+  <a class="btn ghost" href="https://github.com/marcelwirtz/XPMultiCrew">Source on GitHub</a>
+  <p class="small">One zip: companion app with the X-Plane plugin inside. No account, no subscription.</p>
+  <div class="hero-shot"><img class="shot" src="img/logbook.png" alt="The companion app's logbook: a year of flights over the Alps on a map, with milestones and flying buddies"></div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>Two ways to fly together</h2>
+    <p class="sub">Made for evenings with a buddy - set up in a minute, then fly.</p>
+    <div class="two">
+      <div class="card">
+        <h3>Multiplayer</h3>
+        <p>Everyone flies their own aircraft and sees the others in the sim, properly animated (gear, lights, control surfaces), on TCAS and on the map. Weather and time can be matched when you join. Works side by side with LiveTraffic.</p>
+      </div>
+      <div class="card">
+        <h3>Shared Cockpit</h3>
+        <p>Two X-Planes, one aircraft. The pilot flying has the controls and hands them over with one click; the other sits in the right seat and sees every switch, gauge and engine. Good for two-crew airliners and for teaching a friend.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>And everything around the flight</h2>
+    <p class="sub">The companion app is also your EFB in flight and your logbook afterwards.</p>
+
+    <div class="feature">
+      <div class="text"><h3>Evening check</h3><p>Before you meet: one page checks the X-Plane folder, plugin version, aircraft models and your server - and once you're connected, your buddy's plugin and the link between you. Every yellow point comes with what to do about it.</p></div>
+      <img class="shot" src="img/evening-check.png" alt="Evening check page with green and yellow items" loading="lazy">
+    </div>
+
+    <div class="feature flip">
+      <div class="text"><h3>Debrief</h3><p>Every flight is recorded automatically. Replay it with your buddy's track next to yours, altitude and speed profile, landing rating - and the SimBrief plan you meant to fly.</p></div>
+      <img class="shot" src="img/debrief.png" alt="Debrief: two tracks on a map with altitude and speed graphs" loading="lazy">
+    </div>
+
+    <div class="feature">
+      <div class="text"><h3>Explored</h3><p>Fog of war for your flight sim: everything you flew over is uncovered, per country, with the airports you visited or saw from above - and the castles, lakes and mountains you flew past.</p></div>
+      <img class="shot" src="img/explored.png" alt="Map with explored areas around the flown tracks, country progress on the right" loading="lazy">
+    </div>
+
+    <div class="feature flip">
+      <div class="text"><h3>Pilot passport</h3><p>A stamp for every country you landed in and badges for night landings, mountain airfields, butter landings and flights together. Compare passports with your buddy by code.</p></div>
+      <img class="shot" src="img/passport.png" alt="Pilot passport with country stamps and badges" loading="lazy">
+    </div>
+
+    <div class="feature">
+      <div class="text"><h3>Tours and historic routes</h3><p>Plan a journey over several evenings, or fly history: the Berlin Airlift corridors and other famous routes, each leg with the story behind it.</p></div>
+      <img class="shot" src="img/historic-routes.png" alt="The Berlin Airlift historic route with its first leg and story" loading="lazy">
+    </div>
+
+    <div class="feature flip">
+      <div class="text"><h3>Your year in the air</h3><p>At the end of the year: hours, miles, your busiest month, your wingman of the year and everywhere you flew - as a little slideshow.</p></div>
+      <img class="shot" src="img/year-wingman.png" alt="Year in review slide: wingman of the year" loading="lazy">
+    </div>
+
+    <p class="sub">Also in the box: a VFR moving map with airspaces and open flightmaps charts, route planning with export to the X-Plane GPS, SimBrief import, airport diagrams, shared checklists, an approach coach, a landing board, and a quiz for between flights. The app speaks English and German.</p>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install</h2>
+    <ol class="steps">
+      <li>Download the zip for your system from the <a href="https://github.com/marcelwirtz/XPMultiCrew/releases/latest">latest release</a> and unzip it anywhere.</li>
+      <li>Start <code>xpmulticrew-companion</code> (Windows: <code>xpmulticrew-companion.exe</code>). The setup assistant finds your X-Plane 12 folder, installs the plugin and asks for your callsign.</li>
+      <li>Restart X-Plane - plugins are only loaded at startup.</li>
+      <li>Open the <b>Evening check</b> page. When it's green: one of you creates a session on the Multiplayer or Shared Cockpit page, the other joins with the code.</li>
+    </ol>
+    <p class="small">Both of you need the same version. The app tells you when there is an update and installs the matching plugin for you.</p>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>FAQ</h2>
+    <details><summary>Do we need a server?</summary><p>You need a rendezvous server that both of you can reach - it brings you together and relays the traffic if a direct connection doesn't work. It's a small program in the repo (<code>server/</code>) that runs on any cheap VPS or a home machine with an open UDP port.</p></details>
+    <details><summary>Which aircraft do the others see?</summary><p>Your buddy's aircraft is drawn with CSL models. The plugin ships a basic set; for nicer models install a CSL package (for example Bluebell) and reload it from the Setup page.</p></details>
+    <details><summary>Does it work together with LiveTraffic?</summary><p>Yes, you see real traffic and your buddy at the same time. Only one plugin can own TCAS; install the free XPMP2 Remote Client to get both on TCAS.</p></details>
+    <details><summary>Does Shared Cockpit work with every aircraft?</summary><p>Basic flight controls, engines and most switches work in default and many add-on aircraft. Complex add-ons with their own systems may need a learn run (the app can learn which switches an aircraft uses). Both of you must load the same aircraft.</p></details>
+    <details><summary>What does it cost in frames?</summary><p>Very little - the plugin measures its own time per frame, and you can see it under Diagnostics. If it ever gets heavy, the Evening check tells you.</p></details>
+    <details><summary>Voice?</summary><p>Not built in on purpose - use whatever you already talk on (Discord, Teamspeak, Mumble, a phone).</p></details>
+    <details><summary>macOS?</summary><p>Not yet. Windows and Linux are built and tested.</p></details>
+    <details><summary>Something doesn't work.</summary><p>Run the Evening check first. If that doesn't help, open an issue on GitHub and attach the text from the Diagnostics page (with the debug log switched on in Setup) - from both of you if it's a connection problem.</p></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    XPMultiCrew is open source under the MIT license. Not affiliated with Laminar Research. Screenshots show demo flights.<br>
+    Map data © OpenStreetMap contributors, OpenFreeMap, OpenMapTiles.
+  </div>
+</footer>
+
+</body>
+</html>

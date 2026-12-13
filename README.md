@@ -13,6 +13,9 @@ ATC, flight plans and voice routing are explicitly out of scope. The
 sections below cover the architecture and rationale for each part
 (internal design notes in `docs/plan.md` are not part of this repo).
 
+Screenshots, install guide and FAQ: [project page](https://marcelwirtz.github.io/XPMultiCrew/)
+(source in `docs/`).
+
 ## Quick start (just want to use it)
 
 Download the latest release for your OS from the
@@ -34,6 +37,61 @@ fully supported - see the sections below. The combined download above is
 the only pre-built release artifact; there's no separate plugin-only zip
 anymore (there was for `v0.1.0` — dropped once the companion app could
 install the plugin itself, see `companion/README.md`).
+
+## What's new in v0.5.5: Evening check, Explored, SimBrief, your year in the air, German UI
+- **Explored** (new page under "After the flight"): fog of war over the
+  world. Every flight clears a 10 NM wide swath along its track. Shows
+  the area explored, plus airports visited and seen from above, per
+  country. The EFB map stays as it was - this page has its own map.
+- **Sights collection** (on the Explored page): every castle, palace,
+  lake, dam, mountain or lighthouse you flew past is collected
+  automatically from your logbook, with a photo, the date you first saw it
+  and the flight. Data from Wikidata, pictures from Wikimedia Commons.
+- **Your year in the air** (Logbook page): a slideshow of your flying
+  year - hours, distance, busiest month, favourite aircraft, wingman of
+  the year, new airports and countries, records, and a map of every
+  track you flew. Switch between years at the top.
+- **SimBrief** (Map → Route): loads your latest SimBrief flight plan as
+  the route (Shift-click to change the SimBrief user). Long plans are
+  thinned to 40 points so you can still share them with the group. The
+  Debrief draws the plan as a dashed line next to the track you flew.
+- **VFR chart (OFM)**: a new map layer with the openflightmaps VFR
+  charts (Europe, from zoom 6 on).
+- **Pilot quiz** (new page): 10-question rounds for loading screens -
+  decode METARs, name airports from their runway layout, runway numbers,
+  the phonetic alphabet, ICAO prefixes, flags and rules of the air, with
+  a 20-second timer and points for speed. Every round has a code: your
+  buddy plays the same code and gets exactly the same questions.
+- **Pilot passport** (new page under "After the flight"): a stamp for
+  every country you landed in, and 22 badges in bronze/silver/gold -
+  hours, landings, countries, night landings, butter landings, mountain
+  airfields, the shortest runway, crossing the equator... all from the
+  logbook. Copy your passport code and import your buddy's to see both
+  passports side by side.
+- **Tours → Historic routes**: fly real routes from aviation history, leg
+  by leg, each with its story and a flying tip - the Berlin Airlift
+  (1948-49), the US transcontinental air mail (1920-27), the Aéropostale
+  from Toulouse to Dakar (1918-30) and the Channel pioneers (Blériot,
+  the first daily airline, Lindbergh at Le Bourget). Save one as a tour:
+  progress from the logbook, travel journal and share code work as usual.
+  Mountain legs come with their own cruise altitude for "Plan this leg".
+- **Evening check** (new page under "Fly together"): checks everything
+  before you meet - X-Plane folder, plugin version (installed and
+  running), CSL models, your saved rendezvous servers (are they up?) and,
+  once connected, your buddy's plugin protocol, the link quality and the
+  Shared Cockpit aircraft. Every warning says what to do; some have a
+  button that does it.
+- **Setup assistant**: on first start (or Setup → Setup assistant) a
+  short walk through finding X-Plane (Steam libraries included),
+  installing the plugin, callsign and server - then straight to the
+  Evening check.
+- **German UI**: Setup → Preferences → Language / Sprache.
+- **Plugin load**: the plugin measures its own time per X-Plane frame;
+  Diagnostics shows it, the Evening check warns when it's high, and with
+  the debug log on it's written to Log.txt every 5 s. Both pilots need
+  v0.5.5 for the peer-protocol check.
+- Project page with screenshots, install guide and FAQ in `docs/`
+  (GitHub Pages).
 
 ## What's new in v0.5.4: Shared Cockpit co-pilot fixes
 
