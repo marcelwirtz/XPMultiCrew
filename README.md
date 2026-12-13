@@ -38,6 +38,28 @@ the only pre-built release artifact; there's no separate plugin-only zip
 anymore (there was for `v0.1.0` — dropped once the companion app could
 install the plugin itself, see `companion/README.md`).
 
+## What's new in v0.5.6: Follow the Greens, live profile, runway check
+- **Follow the Greens** (Airports page → diagram → Taxi guidance): pick
+  where you are (your aircraft or a parking position) and where you want
+  to go (a runway or a parking position). The companion plans the route
+  over the airport's taxiways from X-Plane's own airport data and draws
+  it on the diagram; in the sim, glowing green centreline lights light up
+  ahead of you and go out behind you. A red stop bar stands before every
+  runway on the way - stop at it and it goes out, the greens carry on.
+  Switch it on and off in X-Plane under Plugins → XPMultiCrew → Follow
+  the Greens, or bind a key to `xpmulticrew/taxi_guide_toggle`.
+- **Live profile** (Map → Profile): the ground along your route from
+  X-Plane's scenery, your planned altitude with climb and a 3° descent,
+  where you actually flew, the top of descent ("TOD in 12 NM"), stretches
+  with less than 1000 ft above the ground in red, and a warning when the
+  ground in the next 10 NM comes within 500 ft of you.
+- **Runway check** (Airports page): for your aircraft in the sim, the
+  takeoff and landing distance over 50 ft per runway - from its stall
+  speed, weight, the temperature, field elevation, wind and surface - as
+  green/yellow/red bars against the runway length. A rough estimate
+  (calibrated on the C172 POH), not a replacement for your aircraft's
+  performance tables.
+
 ## What's new in v0.5.5: Evening check, Explored, SimBrief, your year in the air, German UI
 - **Explored** (new page under "After the flight"): fog of war over the
   world. Every flight clears a 10 NM wide swath along its track. Shows
