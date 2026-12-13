@@ -38,6 +38,21 @@ the only pre-built release artifact; there's no separate plugin-only zip
 anymore (there was for `v0.1.0` — dropped once the companion app could
 install the plugin itself, see `companion/README.md`).
 
+## What's new in v0.5.7: dropout diagnostics, smoother short dropouts
+- When your buddy's aircraft drops out for a moment in Multiplayer, it now
+  keeps flying on its last course for up to 4 s (was: stopped dead in
+  mid-air after 1.5 s) and only disappears after 20 s without data (was
+  8 s) - short hiccups barely show any more.
+- **Dropout diagnostics** in X-Plane's `Log.txt`, always on: every gap of
+  more than 1.5 s is logged with how long it was, which way the data came
+  back (direct, relay or LAN) and the verdict from the sequence numbers -
+  "the sender sent nothing meanwhile" (their sim stood still: scenery
+  loading, a freeze, a pause) or "the packets were lost on the way" (the
+  network). Your own side logs "our sim stood still for X s" when it
+  stopped sending. If you still see dropouts, send both pilots' `Log.txt`.
+- `tools/formation_fake_peer` takes a fifth argument `gaps` to drop out on
+  purpose (stall and packet loss in turn) for testing this solo.
+
 ## What's new in v0.5.6: Follow the Greens, live profile, runway check
 - **Follow the Greens** (Airports page → diagram → Taxi guidance): pick
   where you are (your aircraft or a parking position) and where you want
