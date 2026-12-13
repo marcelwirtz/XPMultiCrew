@@ -1,6 +1,7 @@
 #include "formation/formation_sync.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <optional>
 
@@ -92,11 +93,45 @@ void FormationSync::PollIncoming(double now_s) {
         // for how a future field addition is expected to extend this.
         AircraftStatePacket packet;
         std::memcpy(&packet, plain_data, std::min(plain_size, sizeof(packet)));
-        IngestPacket(packet, now_s);
+        IngestPacket(packet, now_s, RxPath::kLan);
     }
 }
 
-void FormationSync::IngestPacket(const AircraftStatePacket& incoming, double now_s) {
+const char* RxPathName(RxPath path) {
+    switch (path) {
+    case RxPath::kLan:
+        return "LAN";
+    case RxPath::kDirect:
+        return "direct";
+    case RxPath::kRelay:
+    default:
+        return "relay";
+    }
+}
+
+std::string DescribeGap(const PeerGap& gap, double send_rate_hz) {
+    const double expected = gap.gap_s * send_rate_hz;
+    const char* verdict;
+    if (gap.sequence_delta <= std::max(3.0, expected * 0.2)) {
+        verdict = "the sender sent nothing meanwhile - its sim stood still (loading, frozen or paused)";
+    } else if (gap.sequence_delta >= expected * 0.6) {
+        verdict = "the sender kept sending - the packets were lost on the way";
+    } else {
+        verdict = "partly both: the sender sent less than usual and packets were lost";
+    }
+    char buf[320];
+    std::snprintf(buf, sizeof(buf), "no data from peer %u for %.1f s, back via %s, sequence +%u (expected ~%.0f): %s",
+                  gap.sender_id, gap.gap_s, RxPathName(gap.path), gap.sequence_delta, expected, verdict);
+    return buf;
+}
+
+std::vector<PeerGap> FormationSync::TakeGaps() {
+    std::vector<PeerGap> out;
+    out.swap(gaps_);
+    return out;
+}
+
+void FormationSync::IngestPacket(const AircraftStatePacket& incoming, double now_s, RxPath path) {
     // `<` against the frozen floor, not `!=`/exact-match against this
     // build's own kAircraftStateProtocolVersion - see aircraft_state.h's
     // kAircraftStateMinProtocolVersion comment for why.
@@ -108,8 +143,18 @@ void FormationSync::IngestPacket(const AircraftStatePacket& incoming, double now
     AircraftStatePacket packet = incoming;
     SanitizeIcaoType(packet.icao_type);
     SanitizeCallsign(packet.callsign);
-    remote_aircraft_[packet.sender_id].OnPacketReceived(packet, now_s);
+    RemoteAircraft& aircraft = remote_aircraft_[packet.sender_id];
+    aircraft.OnPacketReceived(packet, now_s);
     link_quality_[packet.sender_id].OnPacketReceived(packet.sequence);
+    if (aircraft.latest().sequence == packet.sequence) { // accepted (or the same one again via the other path)
+        const auto seen = last_seen_.find(packet.sender_id);
+        if (seen != last_seen_.end() && packet.sequence != seen->second.sequence &&
+            now_s - seen->second.time_s > kGapReportS && gaps_.size() < 32) {
+            gaps_.push_back(PeerGap{packet.sender_id, now_s - seen->second.time_s,
+                                    packet.sequence - seen->second.sequence, path});
+        }
+        last_seen_[packet.sender_id] = LastSeen{now_s, packet.sequence};
+    }
 }
 
 void FormationSync::AddPeer(const std::string& host, uint16_t port) {

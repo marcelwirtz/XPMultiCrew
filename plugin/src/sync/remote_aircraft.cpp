@@ -13,7 +13,10 @@ constexpr double kEarthRadiusM = 6378137.0;
 // Never extrapolate further into the future than this past the last packet
 // - avoids remote aircraft flying off into space if the network connection
 // drops instead of just holding position (see IsStale() for eviction).
-constexpr double kMaxExtrapolationS = 1.5;
+// 4 s (was 1.5): a peer whose sim hiccups for a few seconds keeps flying on
+// its last course instead of stopping dead in mid-air; in a standard-rate
+// turn that's off by ~12° when it comes back, which the blend absorbs.
+constexpr double kMaxExtrapolationS = 4.0;
 
 // If the rendered pose ever ends up more than this far from the freshly
 // dead-reckoned target (a real reposition, or catching back up after a

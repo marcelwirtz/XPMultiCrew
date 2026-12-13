@@ -148,6 +148,33 @@ int main() {
         std::printf("RemoveStaleAircraft() evicts aircraft past the timeout: OK\n");
     }
 
+    // --- Gaps: reported with the sequence jump, also after the aircraft went stale ---
+    {
+        FormationSync g;
+        g.TakeGaps();
+        // 20 Hz for a second: no gap.
+        for (uint32_t i = 1; i <= 20; i++) g.IngestPacket(MakePacket(333, i), 200.0 + i * 0.05);
+        assert(g.TakeGaps().empty());
+        // Sender stood still 6 s: next packet is sequence 21.
+        g.IngestPacket(MakePacket(333, 21), 207.0, RxPath::kDirect);
+        auto gaps = g.TakeGaps();
+        assert(gaps.size() == 1);
+        assert(gaps[0].sender_id == 333 && gaps[0].sequence_delta == 1 && gaps[0].path == RxPath::kDirect);
+        assert(gaps[0].gap_s > 5.9 && gaps[0].gap_s < 6.1);
+        assert(DescribeGap(gaps[0]).find("sent nothing") != std::string::npos);
+        // Packets lost for 30 s (beyond the stale timeout): sequence jumps by ~600.
+        g.RemoveStaleAircraft(237.0);
+        assert(g.tracked_aircraft_count() == 0);
+        g.IngestPacket(MakePacket(333, 621), 237.0, RxPath::kRelay);
+        gaps = g.TakeGaps();
+        assert(gaps.size() == 1 && gaps[0].sequence_delta == 600);
+        assert(DescribeGap(gaps[0]).find("lost on the way") != std::string::npos);
+        // The same packet again via the other path: no gap, no double count.
+        g.IngestPacket(MakePacket(333, 621), 237.01, RxPath::kDirect);
+        assert(g.TakeGaps().empty());
+        std::printf("TakeGaps() reports gaps with the sequence jump: OK\n");
+    }
+
     // --- PollIncoming is forward/backward-compatible on packet size ---
     // See aircraft_state.h's kAircraftStateMinSize comment: a future
     // AircraftStatePacket field addition must not make two differently-

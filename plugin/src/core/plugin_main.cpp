@@ -595,7 +595,9 @@ void SetupRendezvousCallbacksOnce() {
         }
         flytogether::AircraftStatePacket packet;
         std::memcpy(&packet, opened->data(), std::min(opened->size(), sizeof(packet)));
-        g_formation_sync.IngestPacket(packet, XPLMGetElapsedTime());
+        g_formation_sync.IngestPacket(packet, XPLMGetElapsedTime(),
+                                      g_rendezvous_client.ReceivingDirect() ? flytogether::RxPath::kDirect
+                                                                            : flytogether::RxPath::kRelay);
         if (flytogether::IsPlausibleAircraftState(packet)) {
             g_formation_sender_by_peer[from_peer_id] = packet.sender_id; // for LINK_QUALITY's per-peer path
         }
@@ -1389,6 +1391,24 @@ float SendFormationStateCallback(float /*elapsedSinceLastCall*/,
                                   int /*counter*/,
                                   void* /*refcon*/) {
     PerfScope perf_scope; // plugin time per frame, see PERF
+    // Our own side of the dropout diagnostics: this callback runs at 20 Hz
+    // unless the sim stands still (scenery loading, a freeze, a pause) -
+    // and then nothing is sent and our partner sees us stop. Logged so
+    // both Log.txt files together show which side it was.
+    {
+        static auto last_call = std::chrono::steady_clock::now();
+        const auto now_wall = std::chrono::steady_clock::now();
+        const double since = std::chrono::duration<double>(now_wall - last_call).count();
+        last_call = now_wall;
+        if (since > flytogether::kGapReportS && (g_formation_crypto || g_formation_sync.tracked_aircraft_count() > 0)) {
+            char buf[200];
+            std::snprintf(buf, sizeof(buf),
+                          "XPMultiCrew: our sim stood still for %.1f s (loading, frozen or paused) - no position was "
+                          "sent meanwhile, others saw us stop\n",
+                          since);
+            XPLMDebugString(buf);
+        }
+    }
     // A spectator (see control_listener.h's CREATE_SESSION/JOIN_SESSION
     // SPECTATOR token) never broadcasts its own position - it's here to
     // watch, not to be watched - but PollIncoming/CSL rendering
@@ -1440,6 +1460,10 @@ float UpdateFormationCallback(float /*elapsedSinceLastCall*/,
     // driven by X-Plane's (pausable) sim-elapsed time.
     g_rendezvous_client.PollIncoming();
     MaybeReconnectFormation();
+    // Dropout diagnostics: always logged (rare), see PeerGap.
+    for (const auto& gap : g_formation_sync.TakeGaps()) {
+        XPLMDebugString(("XPMultiCrew: " + flytogether::DescribeGap(gap) + "\n").c_str());
+    }
 
     std::unordered_map<uint32_t, std::string> active;
     std::unordered_map<uint32_t, PushedPeer> peer_info;

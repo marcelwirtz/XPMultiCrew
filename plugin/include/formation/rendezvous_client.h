@@ -132,6 +132,9 @@ public:
     PeerJoinedFn on_peer_joined;
     PeerLeftFn on_peer_left;
     RelayReceivedFn on_relay_received;
+    // True while on_relay_received runs for a direct datagram, false for
+    // one relayed by the server - for the gap diagnostics.
+    bool ReceivingDirect() const { return receiving_direct_; }
     ErrorFn on_error;
     DisconnectedFn on_disconnected;
     // Fired once per peer the first time a direct datagram from it arrives
@@ -171,6 +174,7 @@ private:
     bool in_session_ = false;
     bool direct_enabled_ = true;
     std::chrono::steady_clock::time_point last_keepalive_sent_{};
+    bool receiving_direct_ = false;
     std::chrono::steady_clock::time_point last_received_{};
     bool has_rtt_ = false;
     std::chrono::milliseconds last_rtt_{0};

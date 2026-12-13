@@ -164,7 +164,9 @@ void RendezvousClient::HandleDirectDatagram(const char* data, size_t len, const 
     }
     if (on_relay_received) {
         const auto* payload = reinterpret_cast<const uint8_t*>(data) + sizeof(kDirectDatagramTag);
+        receiving_direct_ = true;
         on_relay_received(it->first, std::vector<uint8_t>(payload, payload + payload_len));
+        receiving_direct_ = false;
     }
 }
 

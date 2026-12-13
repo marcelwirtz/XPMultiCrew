@@ -5,7 +5,12 @@
 // second pilot or PC: the plugin's receive socket isn't gated by its peer
 // list, so it will pick this up as soon as it's running.
 //
-// Usage: formation_fake_peer [center_lat] [center_lon] [center_elev_m]
+// Usage: formation_fake_peer [center_lat] [center_lon] [center_elev_m] [gaps]
+// "gaps" makes it drop out on purpose, to check the plugin's dropout
+// diagnostics in Log.txt: every 30 s it alternately stands still for 5 s
+// (nothing sent, sequence numbers stop - like a sim loading scenery) or
+// "loses" 5 s of packets (sequence numbers keep counting, nothing sent -
+// like a bad network).
 // Defaults put the circle a few hundred meters from Boeing Field (KBFI) -
 // pass your actual aircraft's position (visible in Log.txt or the map) so
 // the ghost appears somewhere you'll actually look.
@@ -25,6 +30,7 @@ int main(int argc, char** argv) {
     double center_lon = -122.3009;
     double center_elev_m = 30.0;
 
+    const bool gaps = argc >= 5 && std::strcmp(argv[4], "gaps") == 0;
     if (argc >= 4) {
         center_lat = std::atof(argv[1]);
         center_lon = std::atof(argv[2]);
@@ -46,7 +52,7 @@ int main(int argc, char** argv) {
     constexpr double kPi = 3.14159265358979323846;
     constexpr double kRadiusM = 400.0;   // circle radius around the center point
     constexpr double kPeriodS = 60.0;    // seconds per full orbit
-    constexpr double kSendHz = 10.0;
+    constexpr double kSendHz = 20.0; // same rate as the plugin
 
     const uint32_t sender_id = 0xF4CE0001u; // fixed, recognizable id ("FAKE0001"-ish)
     uint32_t sequence = 0;
@@ -70,6 +76,17 @@ int main(int argc, char** argv) {
         double heading_deg = std::fmod((angle_rad + kPi / 2.0) * (180.0 / kPi), 360.0);
         if (heading_deg < 0.0) heading_deg += 360.0;
 
+        // Dropout simulation: second 25-30 of every 30, stall and loss in turn.
+        bool skip = false;
+        if (gaps && std::fmod(t, 30.0) >= 25.0) {
+            const bool stall = static_cast<long>(t / 30.0) % 2 == 0;
+            if (stall) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(static_cast<int>(1000.0 / kSendHz)));
+                continue; // like a frozen sim: nothing sent, sequence stays
+            }
+            skip = true; // like a lossy network: sequence counts on
+        }
+
         flytogether::AircraftStatePacket packet;
         packet.sender_id = sender_id;
         packet.sequence = sequence++;
@@ -87,7 +104,7 @@ int main(int argc, char** argv) {
                              flytogether::LightBits::kStrobe;
         std::memcpy(packet.icao_type, "C172", 4);
 
-        socket.SendTo("127.0.0.1", flytogether::kFormationUdpPort, &packet, sizeof(packet));
+        if (!skip) socket.SendTo("127.0.0.1", flytogether::kFormationUdpPort, &packet, sizeof(packet));
 
         std::this_thread::sleep_for(std::chrono::milliseconds(
             static_cast<int>(1000.0 / kSendHz)));

@@ -112,7 +112,7 @@ void TestStopsExtrapolatingAfterTimeout() {
 
     // Far beyond the internal extrapolation cap - must not fly off forever.
     const auto pose = aircraft.ComputePose(30.0);
-    const double expected = 47.01 + (47.01 - 47.0) * 1.5; // capped at +1.5s
+    const double expected = 47.01 + (47.01 - 47.0) * 4.0; // capped at +4s
     assert(NearlyEqual(pose.latitude, expected, 1e-2));
     assert(aircraft.IsStale(30.0));
     std::printf("TestStopsExtrapolatingAfterTimeout: OK\n");
