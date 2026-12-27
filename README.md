@@ -38,6 +38,21 @@ the only pre-built release artifact; there's no separate plugin-only zip
 anymore (there was for `v0.1.0` — dropped once the companion app could
 install the plugin itself, see `companion/README.md`).
 
+## What's new in v0.5.8: mini map in front of X-Plane
+- **Mini map** (Map page → Mini map): the companion shrinks to just the map,
+  in a corner of the monitor X-Plane runs on, and stays in front of the sim.
+  The button in its top left corner brings the normal window back.
+- It shows the layers you ticked on the Map page and always follows your
+  aircraft; zooming still works. Your Follow me setting stays as it was.
+- Corner and size (three presets) are under Setup → Preferences. Or drag
+  the blue corner to any size - it's remembered.
+- If the mini map disappears behind X-Plane on Windows, set X-Plane to run
+  in a window instead of fullscreen.
+- Linux: on Wayland desktops the companion now runs through XWayland, since
+  Wayland doesn't let an app place its window or keep it in front. It also
+  remembers its window position there now. Start it with
+  `GDK_BACKEND=wayland` for the old behaviour (without the mini map).
+
 ## What's new in v0.5.7: dropout diagnostics, smoother short dropouts
 - When your buddy's aircraft drops out for a moment in Multiplayer, it now
   keeps flying on its last course for up to 4 s (was: stopped dead in
