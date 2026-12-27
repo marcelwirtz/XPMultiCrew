@@ -20,6 +20,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 
 import {
   ClearSharedRoute,
+  EnterMiniMap,
   ExportFms,
   GetAirportInfo,
   GetAirports,
@@ -28,10 +29,12 @@ import {
   GetRouteBriefing,
   GetRouteSights,
   GetSimbriefUser,
+  LeaveMiniMap,
   LoadSimbrief,
   SuggestDestinations,
   ImportFms,
   PlanAutoRoute,
+  ResizeMiniMap,
   ShareRoute,
 } from '../wailsjs/go/main/App';
 import { distanceNm, legInfo, trueCourse, variationAt, windAt } from './route-math.js';
@@ -78,6 +81,7 @@ let airportData = null; // cached across style switches
 let navData = null; // { points: [...] }
 let vors = []; // VORs, for the route planner's magnetic variation
 let followSelf = true;
+let miniMode = false; // small map-only window in front of X-Plane, always follows
 let firstFix = true;
 let routeMode = false;
 let route = { name: '', cruiseFt: 3500, tasKt: 100, waypoints: [] };
@@ -650,7 +654,7 @@ function applyData() {
   renderSharedRoute();
   renderRoute(); // cheap unless wind/active waypoint changed - see routeListSignature
   const self = lastData.selfPos;
-  if (self && followSelf) {
+  if (self && (followSelf || miniMode)) {
     if (firstFix) {
       map.jumpTo({ center: [self.lon, self.lat], zoom: 10 });
       firstFix = false;
@@ -1030,6 +1034,7 @@ async function createMap() {
   map.on('dragstart', () => setFollow(false));
   map.on('moveend', refreshAirspaces);
   map.on('click', (e) => {
+    if (miniMode) return;
     if (measureMode) {
       if (measurePoints.length >= 2) measurePoints = [];
       measurePoints.push({ lat: e.lngLat.lat, lon: e.lngLat.lng });
@@ -1045,7 +1050,7 @@ async function createMap() {
     if (hit) showAirportPopup(hit);
   });
   map.on('mousemove', (e) => {
-    if (routeMode || measureMode || !map.getLayer('airports')) return;
+    if (miniMode || routeMode || measureMode || !map.getLayer('airports')) return;
     const hit = map.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ['airports'] });
     map.getCanvas().style.cursor = hit.length ? 'pointer' : '';
   });
@@ -1562,6 +1567,100 @@ document.getElementById('route-share').addEventListener('click', async () => {
   }
 });
 window.addEventListener('resize', () => map && map.resize());
+
+// --- Mini map ----------------------------------------------------------------
+// The same page and map, stripped down by body.mini-map (style.css); the
+// window itself is handled by companion/minimap.go. Follow me is always on
+// here, without touching the checkbox's saved setting.
+
+function applyMiniInteraction() {
+  if (!map) return;
+  const set = (handler, on, opts) => {
+    handler.disable();
+    if (on) handler.enable(opts);
+  };
+  const around = miniMode ? { around: 'center' } : undefined; // zooming must not move the aircraft
+  set(map.scrollZoom, true, around);
+  set(map.touchZoomRotate, true, around);
+  for (const h of [map.dragPan, map.dragRotate, map.doubleClickZoom, map.boxZoom, map.keyboard]) set(h, !miniMode);
+  map.getCanvas().style.cursor = '';
+}
+
+function showMini(on, corner) {
+  miniMode = on;
+  document.body.classList.toggle('mini-map', on);
+  document.body.dataset.miniCorner = on ? corner : '';
+  document.querySelectorAll('#map .maplibregl-popup').forEach((el) => el.remove());
+  applyMiniInteraction();
+  if (map) map.resize();
+  applyData();
+}
+
+document.getElementById('map-mini-btn').addEventListener('click', async () => {
+  if (!map || miniMode) return;
+  try {
+    const settings = await EnterMiniMap();
+    showMini(true, settings.corner);
+  } catch (e) {
+    alert(`The mini map couldn't be opened: ${e}`);
+  }
+});
+document.getElementById('mini-back').addEventListener('click', async () => {
+  try {
+    await LeaveMiniMap();
+    showMini(false);
+    window.dispatchEvent(new Event('xpmc-mini-map-left'));
+  } catch (e) {
+    alert(e);
+  }
+});
+
+// The handle sits in the corner pointing into the screen; the docked corner
+// stays where it is. One resize at a time, always to the newest size.
+{
+  const grip = document.getElementById('mini-grip');
+  let drag = null;
+  let wanted = null;
+  let busy = false;
+  const push = async () => {
+    if (busy) return;
+    busy = true;
+    while (wanted) {
+      const { w, h, save } = wanted;
+      wanted = null;
+      await ResizeMiniMap(w, h, save).catch((e) => console.warn('mini map resize', e));
+    }
+    busy = false;
+  };
+  const sizeAt = (e) => {
+    const corner = document.body.dataset.miniCorner;
+    const dx = (e.screenX - drag.x) * (corner[1] === 'r' ? -1 : 1);
+    const dy = (e.screenY - drag.y) * (corner[0] === 'b' ? -1 : 1);
+    return { w: Math.max(1, Math.round(drag.w + dx)), h: Math.max(1, Math.round(drag.h + dy)) };
+  };
+  grip.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    drag = { x: e.screenX, y: e.screenY, w: window.innerWidth, h: window.innerHeight };
+    grip.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  grip.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    wanted = { ...sizeAt(e), save: false };
+    push();
+  });
+  const end = (e) => {
+    if (!drag) return;
+    const moved = e.screenX !== drag.x || e.screenY !== drag.y;
+    if (moved && e.type === 'pointerup') {
+      wanted = { ...sizeAt(e), save: true };
+      push();
+    }
+    drag = null;
+  };
+  grip.addEventListener('pointerup', end);
+  grip.addEventListener('pointercancel', end);
+}
 
 // Centres the map on a position (the Airports page's "Show on map").
 export function centerOn(lat, lon, attempt = 0) {

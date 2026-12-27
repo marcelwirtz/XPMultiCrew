@@ -1107,3 +1107,29 @@ button:disabled {
 .vp-tod-text { fill: #f0c94a; font-size: 10px; font-weight: 700; }
 .vp-alarm-line { stroke: #ff4d4d; stroke-width: 2; stroke-dasharray: 4 3; }
 #map-profile-btn.active { background: var(--accent); color: #05070a; border-color: var(--accent); }
+
+/* Mini map: only the map, in a small window in front of X-Plane (map.js,
+   companion/minimap.go). */
+#mini-back, #mini-grip { display: none; }
+body.mini-map .app-header, body.mini-map .sidebar, body.mini-map .map-toolbar,
+body.mini-map .content > :not(#page-map):not(#airspace-banner), body.mini-map #map-message,
+body.mini-map #shared-route-note, body.mini-map #vprofile,
+body.mini-map #map-wrap > :not(#map):not(#mini-back):not(#mini-grip) { display: none !important; }
+body.mini-map .app-layout, body.mini-map .content { padding: 0; }
+body.mini-map .content { position: relative; overflow: hidden; }
+body.mini-map #map-wrap { min-height: 0; }
+body.mini-map #map { border: 0; border-radius: 0; }
+body.mini-map .maplibregl-ctrl-attrib { font-size: 8px; line-height: 1.2; }
+body.mini-map .maplibregl-ctrl-compass { display: none; }
+body.mini-map #airspace-banner { position: absolute; z-index: 5; top: 8px; left: 48px; right: 48px; margin: 0; padding: 4px 8px; font-size: 12px; background: rgba(20, 23, 28, 0.9); }
+body.mini-map #mini-back {
+  display: block; position: absolute; z-index: 6; top: 10px; left: 10px; flex: none;
+  width: 30px; height: 30px; padding: 0; font-size: 16px; line-height: 1;
+  color: var(--text); background: rgba(20, 23, 28, 0.85); border: 1px solid var(--border); border-radius: 6px;
+}
+body.mini-map #mini-back:hover { background: var(--accent); color: #05070a; }
+body.mini-map #mini-grip { display: block; position: absolute; z-index: 7; width: 18px; height: 18px; touch-action: none; }
+body[data-mini-corner="tr"] #mini-grip { left: 0; bottom: 0; cursor: nesw-resize; background: linear-gradient(45deg, var(--accent) 45%, transparent 46%); }
+body[data-mini-corner="tl"] #mini-grip { right: 0; bottom: 0; cursor: nwse-resize; background: linear-gradient(-45deg, var(--accent) 45%, transparent 46%); }
+body[data-mini-corner="br"] #mini-grip { left: 0; top: 0; cursor: nwse-resize; background: linear-gradient(135deg, var(--accent) 45%, transparent 46%); }
+body[data-mini-corner="bl"] #mini-grip { right: 0; top: 0; cursor: nesw-resize; background: linear-gradient(-135deg, var(--accent) 45%, transparent 46%); }

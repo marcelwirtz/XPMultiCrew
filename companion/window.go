@@ -5,6 +5,7 @@ import (
 	"os"
 	"runtime"
 	"strings"
+	"time"
 
 	wailsruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -92,6 +93,12 @@ func (a *App) trackWindow() {
 	ready := a.windowReady
 	a.mu.Unlock()
 	if !ready || wailsruntime.WindowIsMinimised(a.ctx) {
+		return
+	}
+	// Never remember the mini map's geometry as the window's.
+	a.miniMu.Lock()
+	defer a.miniMu.Unlock()
+	if a.miniActive || time.Since(a.miniLeftAt) < miniSettleTime {
 		return
 	}
 	cur := loadConfig().Window

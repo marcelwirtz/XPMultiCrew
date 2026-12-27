@@ -76,6 +76,13 @@ type App struct {
 
 	windowReady bool // set once OnDomReady restored the position, guarded by mu
 
+	// The mini map (minimap.go), guarded by miniMu.
+	miniMu     sync.Mutex
+	miniActive bool
+	miniArea   screenRect
+	miniScale  float64
+	miniLeftAt time.Time
+
 	landings       landingBook
 	recMu          sync.Mutex
 	sightsMu       sync.Mutex // sights.json (sightcollection.go)

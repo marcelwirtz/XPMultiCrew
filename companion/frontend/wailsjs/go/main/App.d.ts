@@ -36,6 +36,8 @@ export function DisconnectFormation():Promise<void>;
 
 export function DisconnectSharedCockpit():Promise<void>;
 
+export function EnterMiniMap():Promise<main.MiniMapSettings>;
+
 export function ExportFms(arg1:main.PlannedRoute):Promise<string>;
 
 export function FinishOnboarding():Promise<void>;
@@ -65,6 +67,8 @@ export function GetLandingBoard():Promise<main.LandingBoard>;
 export function GetLastPage():Promise<string>;
 
 export function GetLogbook():Promise<main.Logbook>;
+
+export function GetMiniMapSettings():Promise<main.MiniMapSettings>;
 
 export function GetNavCollapsed():Promise<boolean>;
 
@@ -110,6 +114,8 @@ export function InstallPlugin():Promise<void>;
 
 export function JoinSession(arg1:string,arg2:string,arg3:boolean):Promise<void>;
 
+export function LeaveMiniMap():Promise<void>;
+
 export function ListBuddyPassports():Promise<Array<main.Passport>>;
 
 export function ListFlights():Promise<Array<main.FlightSummary>>;
@@ -140,6 +146,8 @@ export function PlanTaxiRoute(arg1:main.TaxiRequest):Promise<main.TaxiRoute>;
 
 export function ReloadCsl():Promise<void>;
 
+export function ResizeMiniMap(arg1:number,arg2:number,arg3:boolean):Promise<void>;
+
 export function RunPreflightCheck():Promise<main.PreflightResult>;
 
 export function SaveChecklists(arg1:string,arg2:string):Promise<main.ChecklistFile>;
@@ -167,6 +175,8 @@ export function SetCallsign(arg1:string):Promise<main.PluginPrefs>;
 export function SetChecklistWatch(arg1:Array<string>):Promise<void>;
 
 export function SetLastPage(arg1:string):Promise<void>;
+
+export function SetMiniMapSettings(arg1:string,arg2:string):Promise<main.MiniMapSettings>;
 
 export function SetNavCollapsed(arg1:boolean):Promise<void>;
 

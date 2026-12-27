@@ -70,6 +70,10 @@ export function DisconnectSharedCockpit() {
   return window['go']['main']['App']['DisconnectSharedCockpit']();
 }
 
+export function EnterMiniMap() {
+  return window['go']['main']['App']['EnterMiniMap']();
+}
+
 export function ExportFms(arg1) {
   return window['go']['main']['App']['ExportFms'](arg1);
 }
@@ -128,6 +132,10 @@ export function GetLastPage() {
 
 export function GetLogbook() {
   return window['go']['main']['App']['GetLogbook']();
+}
+
+export function GetMiniMapSettings() {
+  return window['go']['main']['App']['GetMiniMapSettings']();
 }
 
 export function GetNavCollapsed() {
@@ -218,6 +226,10 @@ export function JoinSession(arg1, arg2, arg3) {
   return window['go']['main']['App']['JoinSession'](arg1, arg2, arg3);
 }
 
+export function LeaveMiniMap() {
+  return window['go']['main']['App']['LeaveMiniMap']();
+}
+
 export function ListBuddyPassports() {
   return window['go']['main']['App']['ListBuddyPassports']();
 }
@@ -278,6 +290,10 @@ export function ReloadCsl() {
   return window['go']['main']['App']['ReloadCsl']();
 }
 
+export function ResizeMiniMap(arg1, arg2, arg3) {
+  return window['go']['main']['App']['ResizeMiniMap'](arg1, arg2, arg3);
+}
+
 export function RunPreflightCheck() {
   return window['go']['main']['App']['RunPreflightCheck']();
 }
@@ -332,6 +348,10 @@ export function SetChecklistWatch(arg1) {
 
 export function SetLastPage(arg1) {
   return window['go']['main']['App']['SetLastPage'](arg1);
+}
+
+export function SetMiniMapSettings(arg1, arg2) {
+  return window['go']['main']['App']['SetMiniMapSettings'](arg1, arg2);
 }
 
 export function SetNavCollapsed(arg1) {

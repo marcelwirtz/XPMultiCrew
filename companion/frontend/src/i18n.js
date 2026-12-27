@@ -214,6 +214,14 @@ const de = {
   'Open Evening check': 'Abend-Check öffnen',
 
   // --- Map and route
+  'Mini map': 'Mini-Karte',
+  'Only the map, small, in a corner in front of X-Plane - corner and size are in Setup → Preferences':
+    'Nur die Karte, klein, in einer Ecke vor X-Plane - Ecke und Größe unter Setup → Einstellungen',
+  'Back to the normal view': 'Zurück zur normalen Ansicht', 'Drag to resize': 'Ziehen, um die Größe zu ändern',
+  'Mini map: corner': 'Mini-Karte: Ecke', 'Mini map: size': 'Mini-Karte: Größe',
+  'Top left': 'Oben links', 'Top right': 'Oben rechts', 'Bottom left': 'Unten links', 'Bottom right': 'Unten rechts',
+  'Small (# × #)': 'Klein (# × #)', 'Medium (# × #)': 'Mittel (# × #)', 'Large (# × #)': 'Groß (# × #)',
+  'As last dragged': 'Wie zuletzt gezogen',
   'Map style': 'Kartenstil', 'Follow me': 'Mir folgen', 'Show everyone': 'Alle zeigen', 'Where to?': 'Wohin?', 'Measure': 'Messen',
   'VFR chart (OFM)': 'VFR-Karte (OFM)', 'VFR points & navaids': 'VFR-Punkte & Funkfeuer', 'Airspaces': 'Lufträume',
   'Airspace warnings': 'Luftraumwarnungen', 'Tracks': 'Tracks', 'Clear tracks': 'Tracks löschen',

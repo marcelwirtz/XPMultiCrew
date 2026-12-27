@@ -1359,6 +1359,24 @@ export namespace main {
 	
 	
 	
+	export class MiniMapSettings {
+	    corner: string;
+	    size: string;
+	    width: number;
+	    height: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new MiniMapSettings(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.corner = source["corner"];
+	        this.size = source["size"];
+	        this.width = source["width"];
+	        this.height = source["height"];
+	    }
+	}
 	export class NavData {
 	    points: NavPoint[];
 	

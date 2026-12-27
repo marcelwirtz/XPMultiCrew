@@ -85,6 +85,7 @@
           <button id="map-ideas-btn" class="secondary" type="button" title="Destination ideas for tonight's flight">Where to?</button>
           <button id="map-measure-btn" class="secondary" type="button" title="Click two points for course and distance">Measure</button>
           <button id="map-profile-btn" class="secondary" type="button" title="Vertical profile of the route: ground, plan, where you flew, top of descent">Profile</button>
+          <button id="map-mini-btn" class="secondary" type="button" title="Only the map, small, in a corner in front of X-Plane - corner and size are in Setup → Preferences">Mini map</button>
           <div class="layer-toggles">
             <label class="checkbox-row" title="Real VFR charts from open flightmaps (most of Europe) - zoom in to see them"><input type="checkbox" id="layer-ofm"><span>VFR chart (OFM)</span></label>
             <label class="checkbox-row"><input type="checkbox" id="layer-vfr" checked><span>VFR points &amp; navaids</span></label>
@@ -98,6 +99,8 @@
         <div class="status shared-route-note" id="shared-route-note" style="display: none;"></div>
         <div id="map-wrap">
           <div id="map"></div>
+          <button id="mini-back" type="button" title="Back to the normal view" aria-label="Back to the normal view">⤢</button>
+          <div id="mini-grip" title="Drag to resize"></div>
           <div id="ideas-panel">
             <div class="bp-head">
               <h3>Where to tonight?</h3>
@@ -556,6 +559,16 @@
                 <input type="text" id="callsign" maxlength="8" placeholder="D-EABC">
               </div>
               <button id="callsign-save-btn" class="secondary" type="button">Save</button>
+            </div>
+            <div class="settings-row">
+              <div>
+                <label for="mini-corner">Mini map: corner</label>
+                <select id="mini-corner"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select>
+              </div>
+              <div>
+                <label for="mini-size">Mini map: size</label>
+                <select id="mini-size"><option value="s">Small (360 × 270)</option><option value="m">Medium (480 × 360)</option><option value="l">Large (640 × 480)</option><option value="custom">As last dragged</option></select>
+              </div>
             </div>
             <label class="checkbox-row">
               <input type="checkbox" id="pref-labels">

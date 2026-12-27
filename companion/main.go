@@ -42,6 +42,7 @@ func windowTitle() string {
 }
 
 func main() {
+	preferX11() // before GTK starts - see minimap_linux.go
 	app := NewApp()
 
 	width, height, maximised := initialWindowSize(loadConfig())

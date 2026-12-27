@@ -45,6 +45,8 @@ type companionConfig struct {
 	LastPage     string       `json:"lastPage,omitempty"`
 	NavCollapsed bool         `json:"navCollapsed,omitempty"` // menu shown as an icon rail
 	Window       *WindowState `json:"window,omitempty"`
+
+	MiniMap *MiniMapSettings `json:"miniMap,omitempty"` // minimap.go
 }
 
 // pluginPrefs returns the settings to push to the plugin, with defaults

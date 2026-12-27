@@ -15,6 +15,7 @@ import {
   GetPrefs,
   GetInstalledPluginVersion,
   GetLastPage,
+  GetMiniMapSettings,
   GetRecentLogLines,
   GetSavedServers,
   GetXPlanePath,
@@ -30,6 +31,7 @@ import {
   SearchDatarefs,
   SetApproachCoach,
   SetLastPage,
+  SetMiniMapSettings,
   GetNavCollapsed,
   SetNavCollapsed,
   SetPrefs,
@@ -923,6 +925,25 @@ async function savePrefs() {
 }
 
 GetPrefs().then(applyPrefsToForm);
+
+// Mini map corner and size (companion/minimap.go). Dragging the mini map
+// changes the size too, so map.js reports that back.
+function applyMiniMapSettings(m) {
+  document.getElementById('mini-corner').value = m.corner;
+  document.getElementById('mini-size').value = m.size;
+  document.querySelector('#mini-size option[value="custom"]').disabled = !m.width;
+}
+function refreshMiniMapSettings() {
+  GetMiniMapSettings().then(applyMiniMapSettings).catch(() => {});
+}
+for (const id of ['mini-corner', 'mini-size']) {
+  document.getElementById(id).addEventListener('change', () => {
+    SetMiniMapSettings(document.getElementById('mini-corner').value, document.getElementById('mini-size').value)
+      .then(applyMiniMapSettings).catch(alert);
+  });
+}
+window.addEventListener('xpmc-mini-map-left', refreshMiniMapSettings);
+refreshMiniMapSettings();
 document.getElementById('callsign-save-btn').addEventListener('click', savePrefs);
 document.getElementById('callsign').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') savePrefs();
